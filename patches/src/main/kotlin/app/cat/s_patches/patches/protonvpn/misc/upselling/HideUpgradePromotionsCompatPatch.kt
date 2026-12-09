@@ -5,6 +5,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.fingerprint
 import app.morphe.patcher.patch.patch
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 
 internal val upgradeDialogOnCreateFingerprint = fingerprint {
     returns("V")
@@ -15,19 +16,24 @@ internal val upgradeDialogOnCreateFingerprint = fingerprint {
     }
 }
 
+private const val TARGET_STRING_ID = 0x7f1302c3
+
+private fun hasTargetResourceId(method: com.android.tools.smali.dexlib2.iface.Method): Boolean {
+    return method.implementation?.instructions?.any { inst ->
+        when (inst.opcode) {
+            Opcode.CONST, Opcode.CONST_16, Opcode.CONST_4, Opcode.CONST_HIGH16 -> {
+                (inst as? NarrowLiteralInstruction)?.narrowLiteral == TARGET_STRING_ID ||
+                    inst.toString().contains("0x7f1302c3", ignoreCase = true)
+            }
+            else -> false
+        }
+    } == true
+}
+
 internal val homeUpsellCarouselHeadlineFingerprint = fingerprint {
     returns("Ljava/lang/Object;")
-    parameters("Ljava/lang/Object;", "Ljava/lang/Object;", "Ljava/lang/Object;")
-    opcodes(
-        Opcode.INVOKE_INTERFACE,
-        Opcode.MOVE_RESULT,
-        Opcode.IF_NEZ,
-        Opcode.CONST,
-    )
     custom { method, _ ->
-        method.implementation?.instructions?.any { inst ->
-            inst.opcode == Opcode.CONST && inst.toString().contains("0x7f1302c3")
-        } == true
+        hasTargetResourceId(method)
     }
 }
 
@@ -51,14 +57,20 @@ val hideUpgradePromotionsCompatPatch = patch(
         // 2. 홈 업셀 캐러셀 헤드라인이 빈 목록(업셀 상태)일 때 렌더링 생략
         val carouselMethod = homeUpsellCarouselHeadlineFingerprint.method
         val instructions = carouselMethod.implementation!!.instructions
-        val constIndex = instructions.indexOfFirst {
-            it.opcode == Opcode.CONST && it.toString().contains("0x7f1302c3")
+        val constIndex = instructions.indexOfFirst { inst ->
+            when (inst.opcode) {
+                Opcode.CONST, Opcode.CONST_16, Opcode.CONST_4, Opcode.CONST_HIGH16 -> {
+                    (inst as? NarrowLiteralInstruction)?.narrowLiteral == TARGET_STRING_ID ||
+                        inst.toString().contains("0x7f1302c3", ignoreCase = true)
+                }
+                else -> false
+            }
         }
         if (constIndex > 0) {
             carouselMethod.addInstructions(
                 constIndex,
                 """
-                    sget-object v0, Lqsa;->a:Lqsa;
+                    const/4 v0, 0x0
                     return-object v0
                 """.trimIndent(),
             )
