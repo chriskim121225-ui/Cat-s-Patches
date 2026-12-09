@@ -37,30 +37,32 @@ val splitTunnelingSearchPatch = patch(
 
     execute {
         val activityMethod = splitTunnelingActivityOnCreateFingerprint.method
-        val actInsns = activityMethod.implementation!!.instructions
-        val actReturnIdx = actInsns.indexOfLast { it.opcode == Opcode.RETURN_VOID }
-        if (actReturnIdx > 0) {
+        val actImpl = activityMethod.implementation!!
+        val actReturnIdx = actImpl.instructions.indexOfLast { it.opcode == Opcode.RETURN_VOID }
+        if (actReturnIdx >= 0) {
             activityMethod.addInstructions(
                 actReturnIdx,
                 """
-                    invoke-static/range { p0 .. p0 }, $ATTACH_OVERLAY
+                    invoke-static {p0}, $ATTACH_OVERLAY
                 """.trimIndent(),
             )
         }
 
         val mapperMethod = splitTunnelingUiRowMapperFingerprint.method
-        val mapperInsns = mapperMethod.implementation!!.instructions
-        val returnIndices = mapperInsns.mapIndexedNotNull { index, inst ->
+        val mapperImpl = mapperMethod.implementation!!
+        val localCount = mapperImpl.registerCount - mapperMethod.parameters.size
+        val returnIndices = mapperImpl.instructions.mapIndexedNotNull { index, inst ->
             if (inst.opcode == Opcode.RETURN_OBJECT) index else null
         }.asReversed()
 
         for (retIdx in returnIndices) {
-            val retReg = (mapperInsns[retIdx] as OneRegisterInstruction).registerA
+            val rawReg = (mapperImpl.instructions[retIdx] as OneRegisterInstruction).registerA
+            val regExpr = if (rawReg < localCount) "v$rawReg" else "p${rawReg - localCount}"
             mapperMethod.addInstructions(
                 retIdx,
                 """
-                    invoke-static/range { v$retReg .. v$retReg }, $FILTER_ROWS
-                    move-result-object v$retReg
+                    invoke-static {$regExpr}, $FILTER_ROWS
+                    move-result-object $regExpr
                 """.trimIndent(),
             )
         }
