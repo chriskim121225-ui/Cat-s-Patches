@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-09T16:42:53",
-  "description": "## [1.1.0](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.0.0...v1.1.0) (2026-12-09)\n\n### ✨ New Features\n\n* relax home upsell fingerprint for Proton VPN 5.22.38.0 ([8c3a22b](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/8c3a22b1ee3457e5dbfd1b60bbb1fd32927c5dbb))",
-  "download_url": "https://github.com/chriskim121225-ui/Cat-s-Patches/releases/download/v1.1.0/patches-1.1.0.mpp",
+  "created_at": "2026-12-09T17:17:23",
+  "description": "## [1.1.1](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.1.0...v1.1.1) (2026-12-09)\n\n### 🐛 Bug Fixes\n\n* resolve register indexing in split tunneling search patch ([405342f](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/405342fd5d6bfdd19783f2c3a4778ce960418371))",
+  "download_url": "https://github.com/chriskim121225-ui/Cat-s-Patches/releases/download/v1.1.1/patches-1.1.1.mpp",
   "signature_download_url": "",
-  "version": "1.1.0"
+  "version": "1.1.1"
 }

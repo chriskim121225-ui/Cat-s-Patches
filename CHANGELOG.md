@@ -1,3 +1,9 @@
+## [1.1.1](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.1.0...v1.1.1) (2026-12-09)
+
+### 🐛 Bug Fixes
+
+* resolve register indexing in split tunneling search patch ([405342f](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/405342fd5d6bfdd19783f2c3a4778ce960418371))
+
 ## [1.1.0](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.0.0...v1.1.0) (2026-12-09)
 
 ### ✨ New Features
