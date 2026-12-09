@@ -1,4 +1,4 @@
-rootProject.name = "morphe-patches-template"
+rootProject.name = "App.Cat.s_patches"
 
 pluginManagement {
     repositories {
