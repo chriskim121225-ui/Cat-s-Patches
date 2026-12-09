@@ -38,8 +38,6 @@ val splitTunnelingSearchPatch = patch(
     execute {
         val activityMethod = splitTunnelingActivityOnCreateFingerprint.method
         val actImpl = activityMethod.implementation!!
-        val actLocalCount = actImpl.registerCount - activityMethod.parameters.size
-        val actThisReg = if (actLocalCount > 0) "p0" else "v0"
         val actReturnIndices = actImpl.instructions.mapIndexedNotNull { idx, inst ->
             if (inst.opcode == Opcode.RETURN_VOID) idx else null
         }.asReversed()
@@ -48,7 +46,7 @@ val splitTunnelingSearchPatch = patch(
             activityMethod.addInstructions(
                 retIdx,
                 """
-                    invoke-static {$actThisReg}, $ATTACH_OVERLAY
+                    invoke-static {p0}, $ATTACH_OVERLAY
                 """.trimIndent(),
             )
         }
