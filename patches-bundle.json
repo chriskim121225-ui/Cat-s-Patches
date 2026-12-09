@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-09T17:25:20",
-  "description": "## [1.1.2](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.1.1...v1.1.2) (2026-12-09)\n\n### 🐛 Bug Fixes\n\n* handle all return sites and register mapping in SettingsSplitTunnelAppsActivity ([4522f38](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/4522f38f4a7b1ab27fefe9eed42badff84448261))\n* handle all return sites and register mapping in SettingsSplitTunnelAppsActivity ([155dda3](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/155dda377e1e08c076d5573c4e6d172f737296f6))",
-  "download_url": "https://github.com/chriskim121225-ui/Cat-s-Patches/releases/download/v1.1.2/patches-1.1.2.mpp",
+  "created_at": "2026-12-09T17:51:53",
+  "description": "## [1.1.3](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.1.2...v1.1.3) (2026-12-09)\n\n### 🐛 Bug Fixes\n\n* pass p0 explicitly to attachSearchOverlay to avoid v3 String clash ([705d728](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/705d72815ff4e61ce4840b12ec49a966e7ef1b37))",
+  "download_url": "https://github.com/chriskim121225-ui/Cat-s-Patches/releases/download/v1.1.3/patches-1.1.3.mpp",
   "signature_download_url": "",
-  "version": "1.1.2"
+  "version": "1.1.3"
 }
