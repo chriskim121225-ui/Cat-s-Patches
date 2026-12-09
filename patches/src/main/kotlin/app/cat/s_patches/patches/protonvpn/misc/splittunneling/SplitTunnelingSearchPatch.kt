@@ -38,26 +38,31 @@ val splitTunnelingSearchPatch = patch(
     execute {
         val activityMethod = splitTunnelingActivityOnCreateFingerprint.method
         val actImpl = activityMethod.implementation!!
-        val actReturnIdx = actImpl.instructions.indexOfLast { it.opcode == Opcode.RETURN_VOID }
-        if (actReturnIdx >= 0) {
+        val actLocalCount = actImpl.registerCount - activityMethod.parameters.size
+        val actThisReg = if (actLocalCount > 0) "p0" else "v0"
+        val actReturnIndices = actImpl.instructions.mapIndexedNotNull { idx, inst ->
+            if (inst.opcode == Opcode.RETURN_VOID) idx else null
+        }.asReversed()
+
+        for (retIdx in actReturnIndices) {
             activityMethod.addInstructions(
-                actReturnIdx,
+                retIdx,
                 """
-                    invoke-static {p0}, $ATTACH_OVERLAY
+                    invoke-static {$actThisReg}, $ATTACH_OVERLAY
                 """.trimIndent(),
             )
         }
 
         val mapperMethod = splitTunnelingUiRowMapperFingerprint.method
         val mapperImpl = mapperMethod.implementation!!
-        val localCount = mapperImpl.registerCount - mapperMethod.parameters.size
+        val mapperLocalCount = mapperImpl.registerCount - mapperMethod.parameters.size
         val returnIndices = mapperImpl.instructions.mapIndexedNotNull { index, inst ->
             if (inst.opcode == Opcode.RETURN_OBJECT) index else null
         }.asReversed()
 
         for (retIdx in returnIndices) {
             val rawReg = (mapperImpl.instructions[retIdx] as OneRegisterInstruction).registerA
-            val regExpr = if (rawReg < localCount) "v$rawReg" else "p${rawReg - localCount}"
+            val regExpr = if (rawReg < mapperLocalCount) "v$rawReg" else "p${rawReg - mapperLocalCount}"
             mapperMethod.addInstructions(
                 retIdx,
                 """
