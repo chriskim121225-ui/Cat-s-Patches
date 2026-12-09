@@ -1,3 +1,9 @@
+## [1.1.4](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.1.3...v1.1.4) (2026-12-09)
+
+### 🐛 Bug Fixes
+
+* move attachSearchOverlay hook to index 0 in onCreate ([6f7744f](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/6f7744ff08150cabe759092266ada47faa5247fc))
+
 ## [1.1.3](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.1.2...v1.1.3) (2026-12-09)
 
 ### 🐛 Bug Fixes
