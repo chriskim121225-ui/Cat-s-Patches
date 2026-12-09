@@ -1,6 +1,7 @@
 package app.cat.s_patches.patches.protonvpn.misc.splittunneling
 
 import app.cat.s_patches.patches.shared.compat.AppCompatibilities
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.fingerprint
 import app.morphe.patcher.patch.patch
@@ -38,16 +39,10 @@ val splitTunnelingSearchPatch = patch(
     execute {
         val activityMethod = splitTunnelingActivityOnCreateFingerprint.method
         val actImpl = activityMethod.implementation!!
-        val actReturnIndices = actImpl.instructions.mapIndexedNotNull { idx, inst ->
-            if (inst.opcode == Opcode.RETURN_VOID) idx else null
-        }.asReversed()
-
-        for (retIdx in actReturnIndices) {
-            activityMethod.addInstructions(
-                retIdx,
-                """
-                    invoke-static {p0}, $ATTACH_OVERLAY
-                """.trimIndent(),
+        if (actImpl.instructions.isNotEmpty()) {
+            activityMethod.addInstruction(
+                0,
+                "invoke-static {p0}, $ATTACH_OVERLAY",
             )
         }
 
