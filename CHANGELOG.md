@@ -1,3 +1,10 @@
+## [1.1.2](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.1.1...v1.1.2) (2026-12-09)
+
+### 🐛 Bug Fixes
+
+* handle all return sites and register mapping in SettingsSplitTunnelAppsActivity ([4522f38](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/4522f38f4a7b1ab27fefe9eed42badff84448261))
+* handle all return sites and register mapping in SettingsSplitTunnelAppsActivity ([155dda3](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/155dda377e1e08c076d5573c4e6d172f737296f6))
+
 ## [1.1.1](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.1.0...v1.1.1) (2026-12-09)
 
 ### 🐛 Bug Fixes
