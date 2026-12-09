@@ -1,3 +1,9 @@
+## [1.1.3](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.1.2...v1.1.3) (2026-12-09)
+
+### 🐛 Bug Fixes
+
+* pass p0 explicitly to attachSearchOverlay to avoid v3 String clash ([705d728](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/705d72815ff4e61ce4840b12ec49a966e7ef1b37))
+
 ## [1.1.2](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.1.1...v1.1.2) (2026-12-09)
 
 ### 🐛 Bug Fixes
