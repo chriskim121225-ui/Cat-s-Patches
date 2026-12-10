@@ -13,14 +13,12 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.FrameLayout;
-import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -29,7 +27,6 @@ public final class SplitTunnelingSearchHook {
     private static volatile String currentQuery = "";
     private static final ConcurrentHashMap<Class<?>, List<Field>> FIELD_CACHE = new ConcurrentHashMap<>();
     private static final WeakHashMap<Object, List<?>[]> ORIGINAL_TH9_LISTS = new WeakHashMap<>();
-    private static final Set<WeakReference<Object>> RECOMPOSE_SCOPES = Collections.newSetFromMap(new WeakHashMap<>());
     private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
 
     private SplitTunnelingSearchHook() {}
@@ -37,22 +34,10 @@ public final class SplitTunnelingSearchHook {
     public static void clear() {
         currentQuery = "";
         ORIGINAL_TH9_LISTS.clear();
-        RECOMPOSE_SCOPES.clear();
     }
 
     public static void onRenderSplitTunnelState(Object th9Obj, Object composerObj) {
-        try {
-            if (composerObj != null) {
-                Method getScope = composerObj.getClass().getMethod("s");
-                Object scope = getScope.invoke(composerObj);
-                if (scope != null) {
-                    RECOMPOSE_SCOPES.add(new WeakReference<>(scope));
-                }
-            }
-        } catch (Throwable t) {
-            Log.w(TAG, "scope capture skipped: " + t);
-        }
-
+        // 주의: composerObj.s()는 Compose 그룹 스택을 pop하므로 절대 직접 호출하지 않음!
         if (th9Obj != null) {
             applyFilterToTh9(th9Obj);
         }
@@ -78,7 +63,6 @@ public final class SplitTunnelingSearchHook {
             }
 
             String q = currentQuery;
-            // 검색어가 비어있으면 원본 객체를 덮어쓰지 않고 그대로 유지 (초기 로딩 크래시 방지)
             if (q == null || q.isEmpty()) {
                 if (originals[0] != null && fieldA.get(th9Obj) != originals[0]) {
                     fieldA.set(th9Obj, originals[0]);
@@ -100,20 +84,29 @@ public final class SplitTunnelingSearchHook {
         }
     }
 
-    private static void triggerComposeRecomposition() {
+    private static void triggerComposeRecomposition(View decorView) {
         for (Object th9Obj : new ArrayList<>(ORIGINAL_TH9_LISTS.keySet())) {
             if (th9Obj != null) {
                 applyFilterToTh9(th9Obj);
             }
         }
-        for (WeakReference<Object> ref : new ArrayList<>(RECOMPOSE_SCOPES)) {
-            Object scope = ref.get();
-            if (scope == null) continue;
-            try {
-                Method invalidateMethod = scope.getClass().getMethod("invalidate");
-                invalidateMethod.invoke(scope);
-            } catch (Throwable t) {
-                Log.w(TAG, "invalidate failed: " + t);
+
+        // Compose View 트리 재측정/재그리기 요청
+        if (decorView instanceof ViewGroup vg) {
+            invalidateTree(vg);
+        }
+    }
+
+    private static void invalidateTree(ViewGroup group) {
+        group.invalidate();
+        group.requestLayout();
+        int count = group.getChildCount();
+        for (int i = 0; i < count; i++) {
+            View child = group.getChildAt(i);
+            if (child instanceof ViewGroup childGroup) {
+                invalidateTree(childGroup);
+            } else if (child != null) {
+                child.invalidate();
             }
         }
     }
@@ -179,10 +172,8 @@ public final class SplitTunnelingSearchHook {
                     public void onTextChanged(CharSequence s, int start, int before, int count) {
                         currentQuery = (s != null) ? s.toString().trim().toLowerCase() : "";
                         MAIN_HANDLER.post(() -> {
-                            triggerComposeRecomposition();
                             if (!activity.isFinishing() && !activity.isDestroyed()) {
-                                decorView.requestLayout();
-                                decorView.invalidate();
+                                triggerComposeRecomposition(decorView);
                             }
                         });
                     }
