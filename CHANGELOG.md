@@ -1,3 +1,10 @@
+## [1.3.2](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.3.1...v1.3.2) (2026-12-10)
+
+### 🐛 Bug Fixes
+
+* clone MutableMethodImplementation with +2 registers for ot4.p ([a34a1e9](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/a34a1e92c5dff47cca8600fa43fde1c3853bcc06))
+* restore valid ot4.p hook and guard initial empty query ([409bc4b](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/409bc4bc8be687e871c3568eeadd57c626ee3dfc))
+
 ## [1.3.1](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.3.0...v1.3.1) (2026-12-10)
 
 ### 🐛 Bug Fixes
