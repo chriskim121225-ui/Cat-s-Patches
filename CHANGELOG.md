@@ -1,3 +1,9 @@
+## [1.1.6](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.1.5...v1.1.6) (2026-12-10)
+
+### 🐛 Bug Fixes
+
+* trigger release for decorView search overlay ([93f7094](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/93f7094ec4ce8e5c08a6faf6785747ef93b500e0))
+
 ## [1.1.5](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.1.4...v1.1.5) (2026-12-10)
 
 ### 🐛 Bug Fixes
