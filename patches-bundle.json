@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-10T06:21:15",
-  "description": "## [1.2.0](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.1.8...v1.2.0) (2026-12-10)\n\n### ✨ New Features\n\n* capture ek9 state flows to trigger live list filtering ([9daa107](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/9daa10729e7de58abc15e6ad539b987253654d60))",
-  "download_url": "https://github.com/chriskim121225-ui/Cat-s-Patches/releases/download/v1.2.0/patches-1.2.0.mpp",
+  "created_at": "2026-12-10T06:31:02",
+  "description": "## [1.3.0](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.2.0...v1.3.0) (2026-12-10)\n\n### ✨ New Features\n\n* hook ot4.p Compose render state and trigger RecomposeScope invalidation ([c950042](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/c9500425f935967ce5f07d1be546cba85c3703d4))",
+  "download_url": "https://github.com/chriskim121225-ui/Cat-s-Patches/releases/download/v1.3.0/patches-1.3.0.mpp",
   "signature_download_url": "",
-  "version": "1.2.0"
+  "version": "1.3.0"
 }
