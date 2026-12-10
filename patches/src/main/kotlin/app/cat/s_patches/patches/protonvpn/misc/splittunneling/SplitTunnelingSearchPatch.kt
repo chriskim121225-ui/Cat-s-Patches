@@ -28,13 +28,6 @@ internal val splitTunnelingUiRowMapperFingerprint = fingerprint {
     }
 }
 
-internal val splitTunnelingStateBuilderFingerprint = fingerprint {
-    parameters("Ljava/lang/Object;")
-    custom { method, classDef ->
-        classDef.type == "Lbi9;" && method.name == "invokeSuspend"
-    }
-}
-
 @Suppress("unused")
 val splitTunnelingSearchPatch = patch(
     name = "Split tunneling search",
@@ -70,27 +63,6 @@ val splitTunnelingSearchPatch = patch(
                     move-result-object $regExpr
                 """.trimIndent(),
             )
-        }
-
-        runCatching {
-            val builderMethod = splitTunnelingStateBuilderFingerprint.method
-            val builderImpl = builderMethod.implementation!!
-            val builderLocalCount = builderImpl.registerCount - builderMethod.parameters.size
-            val builderReturnIndices = builderImpl.instructions.mapIndexedNotNull { index, inst ->
-                if (inst.opcode == Opcode.RETURN_OBJECT) index else null
-            }.asReversed()
-
-            for (retIdx in builderReturnIndices) {
-                val rawReg = (builderImpl.instructions[retIdx] as OneRegisterInstruction).registerA
-                val regExpr = if (rawReg < builderLocalCount) "v$rawReg" else "p${rawReg - builderLocalCount}"
-                builderMethod.addInstructions(
-                    retIdx,
-                    """
-                        invoke-static {$regExpr}, $FILTER_ROWS
-                        move-result-object $regExpr
-                    """.trimIndent(),
-                )
-            }
         }
     }
 }
