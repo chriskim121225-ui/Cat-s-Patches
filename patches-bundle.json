@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-10T07:02:56",
-  "description": "## [1.4.0](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.3.3...v1.4.0) (2026-12-10)\n\n### ✨ New Features\n\n* capture ay7 RecomposeScope after endRestartGroup for live filtering ([ae45fd5](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/ae45fd52349927b6ccfce18fea93528ea25ee301))",
-  "download_url": "https://github.com/chriskim121225-ui/Cat-s-Patches/releases/download/v1.4.0/patches-1.4.0.mpp",
+  "created_at": "2026-12-10T07:23:43",
+  "description": "## [1.4.1](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.4.0...v1.4.1) (2026-12-10)\n\n### 🐛 Bug Fixes\n\n* invoke ay7.d() for Compose invalidation and restore original th9 lists ([0b878cc](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/0b878cc98f8d711e82b4e60955aab8dee094b8c9))\n* typo WeakWeakHashMap -> WeakHashMap ([10a9925](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/10a9925f8bd32715447003a15a05770b2523a9ab))",
+  "download_url": "https://github.com/chriskim121225-ui/Cat-s-Patches/releases/download/v1.4.1/patches-1.4.1.mpp",
   "signature_download_url": "",
-  "version": "1.4.0"
+  "version": "1.4.1"
 }
