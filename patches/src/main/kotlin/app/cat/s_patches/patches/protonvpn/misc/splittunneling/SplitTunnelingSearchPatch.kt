@@ -2,6 +2,7 @@ package app.cat.s_patches.patches.protonvpn.misc.splittunneling
 
 import app.cat.s_patches.patches.shared.compat.AppCompatibilities
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.fingerprint
 import app.morphe.patcher.patch.patch
 
@@ -44,10 +45,14 @@ val splitTunnelingSearchPatch = patch(
 
         val renderMethod = splitTunnelingRenderComposableFingerprint.method
         if (renderMethod.implementation?.instructions?.isNotEmpty() == true) {
-            // static 메서드이므로 p1 = th9, p7 = cf1(Composer)
-            renderMethod.addInstruction(
+            // p1(th9)과 p7(cf1)이 v15를 초과하므로 move-object/from16으로 v0, v1에 복사 후 호출
+            renderMethod.addInstructions(
                 0,
-                "invoke-static {p1, p7}, $ON_RENDER_STATE",
+                """
+                    move-object/from16 v0, p1
+                    move-object/from16 v1, p7
+                    invoke-static {v0, v1}, $ON_RENDER_STATE
+                """.trimIndent(),
             )
         }
     }
