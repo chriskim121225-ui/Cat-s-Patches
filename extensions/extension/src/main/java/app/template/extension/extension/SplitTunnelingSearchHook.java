@@ -13,12 +13,14 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -27,6 +29,7 @@ public final class SplitTunnelingSearchHook {
     private static volatile String currentQuery = "";
     private static final ConcurrentHashMap<Class<?>, List<Field>> FIELD_CACHE = new ConcurrentHashMap<>();
     private static final WeakHashMap<Object, List<?>[]> ORIGINAL_TH9_LISTS = new WeakHashMap<>();
+    private static final Set<WeakReference<Object>> RECOMPOSE_SCOPES = Collections.newSetFromMap(new WeakHashMap<>());
     private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
 
     private SplitTunnelingSearchHook() {}
@@ -34,10 +37,16 @@ public final class SplitTunnelingSearchHook {
     public static void clear() {
         currentQuery = "";
         ORIGINAL_TH9_LISTS.clear();
+        RECOMPOSE_SCOPES.clear();
+    }
+
+    public static void captureRecomposeScope(Object scope) {
+        if (scope != null) {
+            RECOMPOSE_SCOPES.add(new WeakReference<>(scope));
+        }
     }
 
     public static void onRenderSplitTunnelState(Object th9Obj, Object composerObj) {
-        // 주의: composerObj.s()는 Compose 그룹 스택을 pop하므로 절대 직접 호출하지 않음!
         if (th9Obj != null) {
             applyFilterToTh9(th9Obj);
         }
@@ -91,23 +100,33 @@ public final class SplitTunnelingSearchHook {
             }
         }
 
-        // Compose View 트리 재측정/재그리기 요청
-        if (decorView instanceof ViewGroup vg) {
-            invalidateTree(vg);
-        }
-    }
-
-    private static void invalidateTree(ViewGroup group) {
-        group.invalidate();
-        group.requestLayout();
-        int count = group.getChildCount();
-        for (int i = 0; i < count; i++) {
-            View child = group.getChildAt(i);
-            if (child instanceof ViewGroup childGroup) {
-                invalidateTree(childGroup);
-            } else if (child != null) {
-                child.invalidate();
+        // 캡처된 RecomposeScope(ay7)의 무효화(invalidate) 메서드 호출
+        for (WeakReference<Object> ref : new ArrayList<>(RECOMPOSE_SCOPES)) {
+            Object scope = ref.get();
+            if (scope == null) continue;
+            try {
+                Method target = null;
+                try {
+                    target = scope.getClass().getMethod("invalidate");
+                } catch (NoSuchMethodException ignored) {
+                    for (Method m : scope.getClass().getDeclaredMethods()) {
+                        if (m.getParameterCount() == 0 && m.getReturnType() == void.class && !Modifier.isStatic(m.getModifiers())) {
+                            target = m;
+                            break;
+                        }
+                    }
+                }
+                if (target != null) {
+                    target.setAccessible(true);
+                    target.invoke(scope);
+                }
+            } catch (Throwable t) {
+                Log.w(TAG, "scope invalidate failed: " + t);
             }
+        }
+
+        if (decorView instanceof ViewGroup vg) {
+            vg.invalidate();
         }
     }
 
