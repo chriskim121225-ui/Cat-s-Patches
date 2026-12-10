@@ -41,6 +41,8 @@ jobs:
         id: release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ORG_GRADLE_PROJECT_gpr.user: ${{ secrets.GPR_USER }}
+          ORG_GRADLE_PROJECT_gpr.key: ${{ secrets.GPR_KEY }}
           MORPHE_SIGNING_KEY: ${{ secrets.MORPHE_SIGNING_KEY }}
 
       - name: Attest
@@ -56,4 +58,6 @@ jobs:
         if: steps.release.outputs.new_release_published != 'true'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ORG_GRADLE_PROJECT_gpr.user: ${{ secrets.GPR_USER }}
+          ORG_GRADLE_PROJECT_gpr.key: ${{ secrets.GPR_KEY }}
         run: ./gradlew :patches:buildAndroid clean --no-daemon
