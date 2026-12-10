@@ -20,7 +20,6 @@ import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -30,8 +29,33 @@ public final class SplitTunnelingSearchHook {
     private static volatile WeakReference<Object> latestTh9Ref = new WeakReference<>(null);
     private static final ConcurrentHashMap<Class<?>, List<Field>> FIELD_CACHE = new ConcurrentHashMap<>();
     private static final WeakHashMap<Object, List<?>[]> ORIGINAL_TH9_LISTS = new WeakHashMap<>();
-    private static final Set<WeakReference<Object>> RECOMPOSE_SCOPES = Collections.newSetFromMap(new WeakHashMap<>());
     private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
+
+    // Compose 공식 리컴포지션 트리거용 MutableState<Integer>
+    private static Object composeTickState;
+    private static Method stateGetValue;
+    private static Method stateSetValue;
+    private static int tickCounter = 0;
+
+    static {
+        try {
+            Class<?> snapshotStateKt = Class.forName("androidx.compose.runtime.SnapshotStateKt");
+            for (Method m : snapshotStateKt.getDeclaredMethods()) {
+                if (m.getName().equals("mutableStateOf") && m.getParameterCount() == 2) {
+                    Method policyMethod = snapshotStateKt.getDeclaredMethod("structuralEqualityPolicy");
+                    Object policy = policyMethod.invoke(null);
+                    composeTickState = m.invoke(null, 0, policy);
+                    break;
+                }
+            }
+            if (composeTickState != null) {
+                stateGetValue = composeTickState.getClass().getMethod("getValue");
+                stateSetValue = composeTickState.getClass().getMethod("setValue", Object.class);
+            }
+        } catch (Throwable t) {
+            Log.e(TAG, "Failed to init Compose MutableState", t);
+        }
+    }
 
     private SplitTunnelingSearchHook() {}
 
@@ -39,16 +63,21 @@ public final class SplitTunnelingSearchHook {
         currentQuery = "";
         latestTh9Ref = new WeakReference<>(null);
         ORIGINAL_TH9_LISTS.clear();
-        RECOMPOSE_SCOPES.clear();
     }
 
     public static void captureRecomposeScope(Object scope) {
-        if (scope != null) {
-            RECOMPOSE_SCOPES.add(new WeakReference<>(scope));
-        }
+        // 하위 호환용 유지
     }
 
     public static void onRenderSplitTunnelState(Object th9Obj, Object composerObj) {
+        // 1. Compose 컴포지션 실행 중 공식 State를 구독(read)시킴
+        try {
+            if (composeTickState != null && stateGetValue != null) {
+                stateGetValue.invoke(composeTickState);
+            }
+        } catch (Throwable ignored) {}
+
+        // 2. th9 필터링 적용
         if (th9Obj != null) {
             latestTh9Ref = new WeakReference<>(th9Obj);
             applyFilterToTh9(th9Obj);
@@ -96,7 +125,7 @@ public final class SplitTunnelingSearchHook {
         }
     }
 
-    private static void triggerComposeRecomposition(View decorView) {
+    private static void triggerComposeRecomposition() {
         Object latest = latestTh9Ref.get();
         if (latest != null) {
             applyFilterToTh9(latest);
@@ -107,27 +136,14 @@ public final class SplitTunnelingSearchHook {
             }
         }
 
-        // Lay7의 실제 invalidate() 메서드인 d()V (및 필요 시 c(null)) 호출
-        for (WeakReference<Object> ref : new ArrayList<>(RECOMPOSE_SCOPES)) {
-            Object scope = ref.get();
-            if (scope == null) continue;
-            try {
-                Method invalidateD = scope.getClass().getDeclaredMethod("d");
-                invalidateD.setAccessible(true);
-                invalidateD.invoke(scope);
-            } catch (Throwable t) {
-                try {
-                    Method invalidateC = scope.getClass().getDeclaredMethod("c", Object.class);
-                    invalidateC.setAccessible(true);
-                    invalidateC.invoke(scope, (Object) null);
-                } catch (Throwable t2) {
-                    Log.w(TAG, "ay7 invalidate failed: " + t2);
-                }
+        // Compose 공식 State 값을 변경하여 구독 중인 ot4.p를 즉시 재실행(리컴포지션)시킴
+        try {
+            if (composeTickState != null && stateSetValue != null) {
+                tickCounter++;
+                stateSetValue.invoke(composeTickState, tickCounter);
             }
-        }
-
-        if (decorView instanceof ViewGroup vg) {
-            vg.invalidate();
+        } catch (Throwable t) {
+            Log.e(TAG, "Failed to update Compose MutableState", t);
         }
     }
 
@@ -193,7 +209,7 @@ public final class SplitTunnelingSearchHook {
                         currentQuery = (s != null) ? s.toString().trim().toLowerCase() : "";
                         MAIN_HANDLER.post(() -> {
                             if (!activity.isFinishing() && !activity.isDestroyed()) {
-                                triggerComposeRecomposition(decorView);
+                                triggerComposeRecomposition();
                             }
                         });
                     }
