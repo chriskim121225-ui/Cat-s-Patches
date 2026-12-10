@@ -13,21 +13,55 @@ import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class SplitTunnelingSearchHook {
     private static volatile String currentQuery = "";
     private static final ConcurrentHashMap<Class<?>, List<Field>> FIELD_CACHE = new ConcurrentHashMap<>();
+    private static final Set<Object> CAPTURED_FLOWS = ConcurrentHashMap.newKeySet();
     private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
 
     private SplitTunnelingSearchHook() {}
 
     public static void clear() {
         currentQuery = "";
+    }
+
+    public static void registerStateFlow(Object flowObj) {
+        if (flowObj == null) return;
+        if (CAPTURED_FLOWS.size() > 32) {
+            CAPTURED_FLOWS.clear();
+        }
+        CAPTURED_FLOWS.add(flowObj);
+    }
+
+    private static void pulseCapturedFlows() {
+        for (Object flow : CAPTURED_FLOWS) {
+            if (flow == null) continue;
+            try {
+                Method getValue = flow.getClass().getMethod("getValue");
+                Object currentVal = getValue.invoke(flow);
+                if (currentVal instanceof Boolean boolVal) {
+                    Boolean toggled = !boolVal;
+                    try {
+                        Method compareAndSet = flow.getClass().getMethod("k", Object.class, Object.class);
+                        compareAndSet.invoke(flow, currentVal, toggled);
+                        // 원래 상태(시스템 앱 표시 여부)를 해치지 않도록 즉시 원복 시도
+                        compareAndSet.invoke(flow, toggled, currentVal);
+                    } catch (NoSuchMethodException ignored) {
+                        Method setVal = flow.getClass().getMethod("n", Object.class, Object.class);
+                        setVal.invoke(flow, null, toggled);
+                        setVal.invoke(flow, null, currentVal);
+                    }
+                }
+            } catch (Throwable ignored) {}
+        }
     }
 
     public static void attachSearchOverlay(Activity activity) {
@@ -91,6 +125,7 @@ public final class SplitTunnelingSearchHook {
                     public void onTextChanged(CharSequence s, int start, int before, int count) {
                         currentQuery = (s != null) ? s.toString().trim().toLowerCase() : "";
                         MAIN_HANDLER.post(() -> {
+                            pulseCapturedFlows();
                             if (!activity.isFinishing() && !activity.isDestroyed()) {
                                 decorView.requestLayout();
                                 decorView.invalidate();
@@ -137,9 +172,10 @@ public final class SplitTunnelingSearchHook {
                 }
             } catch (IllegalAccessException ignored) {}
         }
-        // 중첩 객체(예: u45 내부의 앱 정보 모델) 안의 String 필드도 한 단계 검사
         for (Field f : item.getClass().getDeclaredFields()) {
-            if (f.getType() == String.class || f.getType().isPrimitive()) continue;
+            if (f.getType() == String.class || f.getType().isPrimitive() || Modifier.isStatic(f.getModifiers())) {
+                continue;
+            }
             f.setAccessible(true);
             try {
                 Object nested = f.get(item);
@@ -176,7 +212,6 @@ public final class SplitTunnelingSearchHook {
             return filterList(rows, q);
         }
 
-        // th9 같은 상태 컨테이너 객체 내부의 List 필드(예: th9.a 선택 앱, th9.b 미선택 앱)를 필터링
         Class<?> clazz = obj.getClass();
         for (Field f : clazz.getDeclaredFields()) {
             if (List.class.isAssignableFrom(f.getType()) && !Modifier.isStatic(f.getModifiers())) {

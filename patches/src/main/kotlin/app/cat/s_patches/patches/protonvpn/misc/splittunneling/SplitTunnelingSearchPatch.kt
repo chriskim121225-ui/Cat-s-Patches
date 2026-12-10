@@ -11,6 +11,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 private const val HOOK_CLASS = "Lapp/template/extension/extension/SplitTunnelingSearchHook;"
 private const val FILTER_ROWS = "$HOOK_CLASS->filterUiRows(Ljava/lang/Object;)Ljava/lang/Object;"
 private const val ATTACH_OVERLAY = "$HOOK_CLASS->attachSearchOverlay(Landroid/app/Activity;)V"
+private const val REGISTER_FLOW = "$HOOK_CLASS->registerStateFlow(Ljava/lang/Object;)V"
 
 internal val splitTunnelingActivityOnCreateFingerprint = fingerprint {
     returns("V")
@@ -25,6 +26,22 @@ internal val splitTunnelingUiRowMapperFingerprint = fingerprint {
     strings("call to 'resume' before 'invoke' with coroutine")
     custom { method, classDef ->
         classDef.type == "Lci9;" && method.name == "b"
+    }
+}
+
+internal val ek9CompareAndSetFingerprint = fingerprint {
+    returns("Z")
+    parameters("Ljava/lang/Object;", "Ljava/lang/Object;")
+    custom { method, classDef ->
+        classDef.type == "Lek9;" && method.name == "k"
+    }
+}
+
+internal val ek9EmitFingerprint = fingerprint {
+    returns("Ljava/lang/Object;")
+    parameters("Ljava/lang/Object;", "Ljava/lang/Object;")
+    custom { method, classDef ->
+        classDef.type == "Lek9;" && method.name == "n"
     }
 }
 
@@ -63,6 +80,20 @@ val splitTunnelingSearchPatch = patch(
                     move-result-object $regExpr
                 """.trimIndent(),
             )
+        }
+
+        runCatching {
+            val kMethod = ek9CompareAndSetFingerprint.method
+            if (kMethod.implementation?.instructions?.isNotEmpty() == true) {
+                kMethod.addInstruction(0, "invoke-static {p0}, $REGISTER_FLOW")
+            }
+        }
+
+        runCatching {
+            val nMethod = ek9EmitFingerprint.method
+            if (nMethod.implementation?.instructions?.isNotEmpty() == true) {
+                nMethod.addInstruction(0, "invoke-static {p0}, $REGISTER_FLOW")
+            }
         }
     }
 }
