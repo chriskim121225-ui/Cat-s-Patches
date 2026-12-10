@@ -12,6 +12,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
@@ -19,47 +20,103 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
+import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class SplitTunnelingSearchHook {
     private static volatile String currentQuery = "";
     private static final ConcurrentHashMap<Class<?>, List<Field>> FIELD_CACHE = new ConcurrentHashMap<>();
-    private static final Set<Object> CAPTURED_FLOWS = ConcurrentHashMap.newKeySet();
+    private static final WeakHashMap<Object, List<?>[]> ORIGINAL_TH9_LISTS = new WeakHashMap<>();
+    private static final WeakHashMap<Object, List<?>> ORIGINAL_PH9_LISTS = new WeakHashMap<>();
+    private static final Set<WeakReference<Object>> RECOMPOSE_SCOPES = Collections.newSetFromMap(new WeakHashMap<>());
     private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
 
     private SplitTunnelingSearchHook() {}
 
     public static void clear() {
         currentQuery = "";
+        ORIGINAL_TH9_LISTS.clear();
+        ORIGINAL_PH9_LISTS.clear();
+        RECOMPOSE_SCOPES.clear();
     }
 
-    public static void registerStateFlow(Object flowObj) {
-        if (flowObj == null) return;
-        if (CAPTURED_FLOWS.size() > 32) {
-            CAPTURED_FLOWS.clear();
-        }
-        CAPTURED_FLOWS.add(flowObj);
-    }
-
-    private static void pulseCapturedFlows() {
-        for (Object flow : CAPTURED_FLOWS) {
-            if (flow == null) continue;
+    public static void onRenderSplitTunnelState(Object th9Obj, Object composerObj) {
+        if (composerObj != null) {
             try {
-                Method getValue = flow.getClass().getMethod("getValue");
-                Object currentVal = getValue.invoke(flow);
-                if (currentVal instanceof Boolean boolVal) {
-                    Boolean toggled = !boolVal;
-                    try {
-                        Method compareAndSet = flow.getClass().getMethod("k", Object.class, Object.class);
-                        compareAndSet.invoke(flow, currentVal, toggled);
-                        // 원래 상태(시스템 앱 표시 여부)를 해치지 않도록 즉시 원복 시도
-                        compareAndSet.invoke(flow, toggled, currentVal);
-                    } catch (NoSuchMethodException ignored) {
-                        Method setVal = flow.getClass().getMethod("n", Object.class, Object.class);
-                        setVal.invoke(flow, null, toggled);
-                        setVal.invoke(flow, null, currentVal);
+                // Compose Composer의 현재 RecomposeScope(s() 메서드) 캡처
+                Method getScope = composerObj.getClass().getMethod("s");
+                Object scope = getScope.invoke(composerObj);
+                if (scope != null) {
+                    RECOMPOSE_SCOPES.add(new WeakReference<>(scope));
+                }
+            } catch (Throwable ignored) {}
+        }
+
+        if (th9Obj == null) return;
+        applyFilterToTh9(th9Obj);
+    }
+
+    private static void applyFilterToTh9(Object th9Obj) {
+        try {
+            Class<?> clazz = th9Obj.getClass();
+            Field fieldA = clazz.getDeclaredField("a");
+            Field fieldB = clazz.getDeclaredField("b");
+            Field fieldC = clazz.getDeclaredField("c");
+            fieldA.setAccessible(true);
+            fieldB.setAccessible(true);
+            fieldC.setAccessible(true);
+
+            List<?>[] originals = ORIGINAL_TH9_LISTS.get(th9Obj);
+            if (originals == null) {
+                Object rawA = fieldA.get(th9Obj);
+                Object rawB = fieldB.get(th9Obj);
+                originals = new List<?>[] {
+                    (rawA instanceof List<?> la) ? new ArrayList<>(la) : null,
+                    (rawB instanceof List<?> lb) ? new ArrayList<>(lb) : null
+                };
+                ORIGINAL_TH9_LISTS.put(th9Obj, originals);
+            }
+
+            String q = currentQuery;
+            if (originals[0] != null) {
+                fieldA.set(th9Obj, (q == null || q.isEmpty()) ? originals[0] : filterList(originals[0], q));
+            }
+            if (originals[1] != null) {
+                fieldB.set(th9Obj, (q == null || q.isEmpty()) ? originals[1] : filterList(originals[1], q));
+            }
+
+            // th9.c가 ph9(시스템 앱 로딩 완료 리스트 보관 객체)인 경우 ph9.a도 필터링
+            Object stateC = fieldC.get(th9Obj);
+            if (stateC != null && stateC.getClass().getName().equals("ph9")) {
+                Field ph9FieldA = stateC.getClass().getDeclaredField("a");
+                ph9FieldA.setAccessible(true);
+                List<?> origC = ORIGINAL_PH9_LISTS.get(stateC);
+                if (origC == null) {
+                    Object rawC = ph9FieldA.get(stateC);
+                    if (rawC instanceof List<?> lc) {
+                        origC = new ArrayList<>(lc);
+                        ORIGINAL_PH9_LISTS.put(stateC, origC);
                     }
                 }
+                if (origC != null) {
+                    ph9FieldA.set(stateC, (q == null || q.isEmpty()) ? origC : filterList(origC, q));
+                }
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private static void triggerComposeRecomposition() {
+        for (Object th9Obj : new ArrayList<>(ORIGINAL_TH9_LISTS.keySet())) {
+            if (th9Obj != null) {
+                applyFilterToTh9(th9Obj);
+            }
+        }
+        for (WeakReference<Object> ref : new ArrayList<>(RECOMPOSE_SCOPES)) {
+            Object scope = ref.get();
+            if (scope == null) continue;
+            try {
+                Method invalidateMethod = scope.getClass().getMethod("invalidate");
+                invalidateMethod.invoke(scope);
             } catch (Throwable ignored) {}
         }
     }
@@ -125,7 +182,7 @@ public final class SplitTunnelingSearchHook {
                     public void onTextChanged(CharSequence s, int start, int before, int count) {
                         currentQuery = (s != null) ? s.toString().trim().toLowerCase() : "";
                         MAIN_HANDLER.post(() -> {
-                            pulseCapturedFlows();
+                            triggerComposeRecomposition();
                             if (!activity.isFinishing() && !activity.isDestroyed()) {
                                 decorView.requestLayout();
                                 decorView.invalidate();
@@ -207,22 +264,8 @@ public final class SplitTunnelingSearchHook {
         if (obj == null) return null;
         String q = currentQuery;
         if (q == null || q.isEmpty()) return obj;
-
         if (obj instanceof List<?> rows) {
             return filterList(rows, q);
-        }
-
-        Class<?> clazz = obj.getClass();
-        for (Field f : clazz.getDeclaredFields()) {
-            if (List.class.isAssignableFrom(f.getType()) && !Modifier.isStatic(f.getModifiers())) {
-                f.setAccessible(true);
-                try {
-                    Object val = f.get(obj);
-                    if (val instanceof List<?> listVal) {
-                        f.set(obj, filterList(listVal, q));
-                    }
-                } catch (Throwable ignored) {}
-            }
         }
         return obj;
     }

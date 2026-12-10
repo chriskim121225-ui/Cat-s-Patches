@@ -2,16 +2,12 @@ package app.cat.s_patches.patches.protonvpn.misc.splittunneling
 
 import app.cat.s_patches.patches.shared.compat.AppCompatibilities
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.fingerprint
 import app.morphe.patcher.patch.patch
-import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 
 private const val HOOK_CLASS = "Lapp/template/extension/extension/SplitTunnelingSearchHook;"
-private const val FILTER_ROWS = "$HOOK_CLASS->filterUiRows(Ljava/lang/Object;)Ljava/lang/Object;"
 private const val ATTACH_OVERLAY = "$HOOK_CLASS->attachSearchOverlay(Landroid/app/Activity;)V"
-private const val REGISTER_FLOW = "$HOOK_CLASS->registerStateFlow(Ljava/lang/Object;)V"
+private const val ON_RENDER_STATE = "$HOOK_CLASS->onRenderSplitTunnelState(Ljava/lang/Object;Ljava/lang/Object;)V"
 
 internal val splitTunnelingActivityOnCreateFingerprint = fingerprint {
     returns("V")
@@ -21,27 +17,11 @@ internal val splitTunnelingActivityOnCreateFingerprint = fingerprint {
     }
 }
 
-internal val splitTunnelingUiRowMapperFingerprint = fingerprint {
-    parameters("Ljava/util/List;", "L")
-    strings("call to 'resume' before 'invoke' with coroutine")
+internal val splitTunnelingRenderComposableFingerprint = fingerprint {
+    returns("V")
+    parameters("Lii9;", "Lth9;", "Lsc5;", "Lkn3;", "Lkn3;", "Lzm3;", "Ld26;", "Lcf1;", "I")
     custom { method, classDef ->
-        classDef.type == "Lci9;" && method.name == "b"
-    }
-}
-
-internal val ek9CompareAndSetFingerprint = fingerprint {
-    returns("Z")
-    parameters("Ljava/lang/Object;", "Ljava/lang/Object;")
-    custom { method, classDef ->
-        classDef.type == "Lek9;" && method.name == "k"
-    }
-}
-
-internal val ek9EmitFingerprint = fingerprint {
-    returns("Ljava/lang/Object;")
-    parameters("Ljava/lang/Object;", "Ljava/lang/Object;")
-    custom { method, classDef ->
-        classDef.type == "Lek9;" && method.name == "n"
+        classDef.type == "Lot4;" && method.name == "p"
     }
 }
 
@@ -55,45 +35,20 @@ val splitTunnelingSearchPatch = patch(
 
     execute {
         val activityMethod = splitTunnelingActivityOnCreateFingerprint.method
-        val actImpl = activityMethod.implementation!!
-        if (actImpl.instructions.isNotEmpty()) {
+        if (activityMethod.implementation?.instructions?.isNotEmpty() == true) {
             activityMethod.addInstruction(
                 0,
                 "invoke-static {p0}, $ATTACH_OVERLAY",
             )
         }
 
-        val mapperMethod = splitTunnelingUiRowMapperFingerprint.method
-        val mapperImpl = mapperMethod.implementation!!
-        val mapperLocalCount = mapperImpl.registerCount - mapperMethod.parameters.size
-        val mapperReturnIndices = mapperImpl.instructions.mapIndexedNotNull { index, inst ->
-            if (inst.opcode == Opcode.RETURN_OBJECT) index else null
-        }.asReversed()
-
-        for (retIdx in mapperReturnIndices) {
-            val rawReg = (mapperImpl.instructions[retIdx] as OneRegisterInstruction).registerA
-            val regExpr = if (rawReg < mapperLocalCount) "v$rawReg" else "p${rawReg - mapperLocalCount}"
-            mapperMethod.addInstructions(
-                retIdx,
-                """
-                    invoke-static {$regExpr}, $FILTER_ROWS
-                    move-result-object $regExpr
-                """.trimIndent(),
+        val renderMethod = splitTunnelingRenderComposableFingerprint.method
+        if (renderMethod.implementation?.instructions?.isNotEmpty() == true) {
+            // static 메서드이므로 p1 = th9, p7 = cf1(Composer)
+            renderMethod.addInstruction(
+                0,
+                "invoke-static {p1, p7}, $ON_RENDER_STATE",
             )
-        }
-
-        runCatching {
-            val kMethod = ek9CompareAndSetFingerprint.method
-            if (kMethod.implementation?.instructions?.isNotEmpty() == true) {
-                kMethod.addInstruction(0, "invoke-static {p0}, $REGISTER_FLOW")
-            }
-        }
-
-        runCatching {
-            val nMethod = ek9EmitFingerprint.method
-            if (nMethod.implementation?.instructions?.isNotEmpty() == true) {
-                nMethod.addInstruction(0, "invoke-static {p0}, $REGISTER_FLOW")
-            }
         }
     }
 }
