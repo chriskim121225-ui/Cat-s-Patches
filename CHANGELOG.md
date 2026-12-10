@@ -1,3 +1,9 @@
+## [1.4.0](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.3.3...v1.4.0) (2026-12-10)
+
+### ✨ New Features
+
+* capture ay7 RecomposeScope after endRestartGroup for live filtering ([ae45fd5](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/ae45fd52349927b6ccfce18fea93528ea25ee301))
+
 ## [1.3.3](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.3.2...v1.3.3) (2026-12-10)
 
 ### 🐛 Bug Fixes
