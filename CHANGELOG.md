@@ -1,3 +1,9 @@
+## [1.6.0](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.5.1...v1.6.0) (2026-12-10)
+
+### ✨ New Features
+
+* add search button triggering p5 system-apps toggle refresh ([3c3c211](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/3c3c211e47c6f7936f7e2eebc8b3a0b91856009e))
+
 ## [1.5.1](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.5.0...v1.5.1) (2026-12-10)
 
 ### 🐛 Bug Fixes
