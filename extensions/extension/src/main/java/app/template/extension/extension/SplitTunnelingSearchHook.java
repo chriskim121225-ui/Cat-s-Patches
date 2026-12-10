@@ -2,9 +2,11 @@ package app.template.extension.extension;
 
 import android.app.Activity;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.Gravity;
+import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.FrameLayout;
@@ -25,28 +27,52 @@ public final class SplitTunnelingSearchHook {
         if (activity == null) return;
         clear();
 
-        activity.runOnUiThread(() -> {
+        View decorView = activity.getWindow() != null ? activity.getWindow().getDecorView() : null;
+        if (decorView == null) return;
+
+        decorView.post(() -> {
+            if (activity.isFinishing() || activity.isDestroyed()) return;
             try {
                 ViewGroup root = activity.findViewById(android.R.id.content);
-                if (root == null || root.findViewWithTag("cat_split_search_bar") != null) return;
+                if (root == null) {
+                    if (decorView instanceof ViewGroup) {
+                        root = (ViewGroup) decorView;
+                    } else {
+                        return;
+                    }
+                }
+                if (root.findViewWithTag("cat_split_search_bar") != null) return;
+
+                float density = activity.getResources().getDisplayMetrics().density;
 
                 EditText searchBox = new EditText(activity);
                 searchBox.setTag("cat_split_search_bar");
                 searchBox.setHint("앱 이름 또는 패키지명 검색...");
                 searchBox.setTextColor(Color.WHITE);
-                searchBox.setHintTextColor(Color.LTGRAY);
+                searchBox.setHintTextColor(Color.parseColor("#B0B8C4"));
                 searchBox.setTextSize(14f);
                 searchBox.setSingleLine(true);
-                searchBox.setBackgroundColor(Color.parseColor("#CC1E1E2E"));
-                searchBox.setPadding(36, 24, 36, 24);
+                searchBox.setFocusable(true);
+                searchBox.setFocusableInTouchMode(true);
+                searchBox.setClickable(true);
+                searchBox.setElevation(24f * density);
+
+                GradientDrawable bg = new GradientDrawable();
+                bg.setColor(Color.parseColor("#E61E1E2E"));
+                bg.setCornerRadius(12f * density);
+                bg.setStroke((int) (1.5f * density), Color.parseColor("#6D4AFF"));
+                searchBox.setBackground(bg);
+
+                int padH = (int) (14 * density);
+                int padV = (int) (10 * density);
+                searchBox.setPadding(padH, padV, padH, padV);
 
                 FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
                 );
                 params.gravity = Gravity.TOP;
-                float density = activity.getResources().getDisplayMetrics().density;
-                params.topMargin = (int) (64 * density);
+                params.topMargin = (int) (72 * density);
                 params.leftMargin = (int) (16 * density);
                 params.rightMargin = (int) (16 * density);
 
@@ -64,6 +90,7 @@ public final class SplitTunnelingSearchHook {
                 });
 
                 root.addView(searchBox, params);
+                searchBox.bringToFront();
             } catch (Throwable ignored) {}
         });
     }
