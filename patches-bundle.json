@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-10T06:31:02",
-  "description": "## [1.3.0](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.2.0...v1.3.0) (2026-12-10)\n\n### ✨ New Features\n\n* hook ot4.p Compose render state and trigger RecomposeScope invalidation ([c950042](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/c9500425f935967ce5f07d1be546cba85c3703d4))",
-  "download_url": "https://github.com/chriskim121225-ui/Cat-s-Patches/releases/download/v1.3.0/patches-1.3.0.mpp",
+  "created_at": "2026-12-10T06:38:57",
+  "description": "## [1.3.1](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.3.0...v1.3.1) (2026-12-10)\n\n### 🐛 Bug Fixes\n\n* use move-object/from16 for high parameter registers in ot4.p ([d472e27](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/d472e271ab151db75830aea36356bfe3b6255bf2))",
+  "download_url": "https://github.com/chriskim121225-ui/Cat-s-Patches/releases/download/v1.3.1/patches-1.3.1.mpp",
   "signature_download_url": "",
-  "version": "1.3.0"
+  "version": "1.3.1"
 }
