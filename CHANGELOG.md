@@ -1,3 +1,9 @@
+## [1.1.7](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.1.6...v1.1.7) (2026-12-10)
+
+### 🐛 Bug Fixes
+
+* filter th9 state rows and adjust search overlay position ([3d4cd14](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/3d4cd14336212737f80889f2d03d5d654d928e76))
+
 ## [1.1.6](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.1.5...v1.1.6) (2026-12-10)
 
 ### 🐛 Bug Fixes
