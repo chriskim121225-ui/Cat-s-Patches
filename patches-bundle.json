@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-10T06:06:17",
-  "description": "## [1.1.8](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.1.7...v1.1.8) (2026-12-10)\n\n### 🐛 Bug Fixes\n\n* remove bi9 hook to prevent BooleanConstant VerifyError ([7b6f87c](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/7b6f87c91ddd3f636deddab0bc7113f55c4dad55))",
-  "download_url": "https://github.com/chriskim121225-ui/Cat-s-Patches/releases/download/v1.1.8/patches-1.1.8.mpp",
+  "created_at": "2026-12-10T06:21:15",
+  "description": "## [1.2.0](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.1.8...v1.2.0) (2026-12-10)\n\n### ✨ New Features\n\n* capture ek9 state flows to trigger live list filtering ([9daa107](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/9daa10729e7de58abc15e6ad539b987253654d60))",
+  "download_url": "https://github.com/chriskim121225-ui/Cat-s-Patches/releases/download/v1.2.0/patches-1.2.0.mpp",
   "signature_download_url": "",
-  "version": "1.1.8"
+  "version": "1.2.0"
 }
