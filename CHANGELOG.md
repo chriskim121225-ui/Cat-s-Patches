@@ -1,3 +1,10 @@
+## [1.4.1](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.4.0...v1.4.1) (2026-12-10)
+
+### 🐛 Bug Fixes
+
+* invoke ay7.d() for Compose invalidation and restore original th9 lists ([0b878cc](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/0b878cc98f8d711e82b4e60955aab8dee094b8c9))
+* typo WeakWeakHashMap -> WeakHashMap ([10a9925](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/10a9925f8bd32715447003a15a05770b2523a9ab))
+
 ## [1.4.0](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.3.3...v1.4.0) (2026-12-10)
 
 ### ✨ New Features
