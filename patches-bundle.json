@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-10T07:31:06",
-  "description": "## [1.5.0](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.4.1...v1.5.0) (2026-12-10)\n\n### ✨ New Features\n\n* use Compose MutableState subscription for instant search recomposition ([77ecbb8](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/77ecbb8f2346f0e4afcb590abbc8e2747d84a30b))",
-  "download_url": "https://github.com/chriskim121225-ui/Cat-s-Patches/releases/download/v1.5.0/patches-1.5.0.mpp",
+  "created_at": "2026-12-10T07:45:54",
+  "description": "## [1.5.1](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.5.0...v1.5.1) (2026-12-10)\n\n### 🐛 Bug Fixes\n\n* call Snapshot.sendApplyNotifications() and subscribe LazyList lambda ([1e5b8ea](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/1e5b8ea8525d193640af9ce9b3fbea3b655a7094))",
+  "download_url": "https://github.com/chriskim121225-ui/Cat-s-Patches/releases/download/v1.5.1/patches-1.5.1.mpp",
   "signature_download_url": "",
-  "version": "1.5.0"
+  "version": "1.5.1"
 }

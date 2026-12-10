@@ -1,3 +1,9 @@
+## [1.5.1](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.5.0...v1.5.1) (2026-12-10)
+
+### 🐛 Bug Fixes
+
+* call Snapshot.sendApplyNotifications() and subscribe LazyList lambda ([1e5b8ea](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/1e5b8ea8525d193640af9ce9b3fbea3b655a7094))
+
 ## [1.5.0](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.4.1...v1.5.0) (2026-12-10)
 
 ### ✨ New Features
