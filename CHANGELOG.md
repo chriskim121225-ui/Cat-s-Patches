@@ -1,3 +1,9 @@
+## [1.3.0](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.2.0...v1.3.0) (2026-12-10)
+
+### ✨ New Features
+
+* hook ot4.p Compose render state and trigger RecomposeScope invalidation ([c950042](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/c9500425f935967ce5f07d1be546cba85c3703d4))
+
 ## [1.2.0](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.1.8...v1.2.0) (2026-12-10)
 
 ### ✨ New Features
