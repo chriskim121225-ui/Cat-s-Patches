@@ -1,3 +1,9 @@
+## [1.1.5](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.1.4...v1.1.5) (2026-12-10)
+
+### 🐛 Bug Fixes
+
+* attach split tunneling search overlay via decorView post ([fcb183d](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/fcb183da40bcaa97b09f92227421f55d8062e8bb))
+
 ## [1.1.4](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.1.3...v1.1.4) (2026-12-09)
 
 ### 🐛 Bug Fixes
