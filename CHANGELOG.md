@@ -1,3 +1,9 @@
+## [1.5.0](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.4.1...v1.5.0) (2026-12-10)
+
+### ✨ New Features
+
+* use Compose MutableState subscription for instant search recomposition ([77ecbb8](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/77ecbb8f2346f0e4afcb590abbc8e2747d84a30b))
+
 ## [1.4.1](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.4.0...v1.4.1) (2026-12-10)
 
 ### 🐛 Bug Fixes
