@@ -5,6 +5,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.fingerprint
 import app.morphe.patcher.patch.patch
+import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 
 private const val HOOK_CLASS = "Lapp/template/extension/extension/SplitTunnelingSearchHook;"
 private const val ATTACH_OVERLAY = "$HOOK_CLASS->attachSearchOverlay(Landroid/app/Activity;)V"
@@ -44,14 +45,35 @@ val splitTunnelingSearchPatch = patch(
         }
 
         val renderMethod = splitTunnelingRenderComposableFingerprint.method
-        if (renderMethod.implementation?.instructions?.isNotEmpty() == true) {
-            // p1(th9)과 p7(cf1)이 v15를 초과하므로 move-object/from16으로 v0, v1에 복사 후 호출
+        val oldImpl = renderMethod.implementation
+        if (oldImpl != null && oldImpl.instructions.isNotEmpty()) {
+            // 파라미터 9개(9레지스터)를 제외한 기존 로컬 레지스터 수 계산 후 +2 확보
+            val paramRegs = 9
+            val oldLocalCount = oldImpl.registerCount - paramRegs
+            val newImpl = MutableMethodImplementation(oldImpl)
+            val clonedImpl = MutableMethodImplementation(oldImpl.registerCount + 2)
+            for (inst in newImpl.instructions) {
+                clonedImpl.addInstruction(inst)
+            }
+            for (tryBlock in newImpl.tryBlocks) {
+                clonedImpl.addCatch(
+                    tryBlock.exceptionType,
+                    tryBlock.startCodeAddress,
+                    tryBlock.endCodeAddress,
+                    tryBlock.handlerCodeAddress,
+                )
+            }
+            renderMethod.implementation = clonedImpl
+
+            val tmpReg1 = "v$oldLocalCount"
+            val tmpReg2 = "v${oldLocalCount + 1}"
+
             renderMethod.addInstructions(
                 0,
                 """
-                    move-object/from16 v0, p1
-                    move-object/from16 v1, p7
-                    invoke-static {v0, v1}, $ON_RENDER_STATE
+                    move-object/from16 $tmpReg1, p1
+                    move-object/from16 $tmpReg2, p7
+                    invoke-static {$tmpReg1, $tmpReg2}, $ON_RENDER_STATE
                 """.trimIndent(),
             )
         }
