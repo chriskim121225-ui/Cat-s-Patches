@@ -27,15 +27,17 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class SplitTunnelingSearchHook {
     private static final String TAG = "CatSplitSearch";
     private static volatile String currentQuery = "";
+    private static volatile WeakReference<Object> latestTh9Ref = new WeakReference<>(null);
     private static final ConcurrentHashMap<Class<?>, List<Field>> FIELD_CACHE = new ConcurrentHashMap<>();
     private static final WeakHashMap<Object, List<?>[]> ORIGINAL_TH9_LISTS = new WeakHashMap<>();
-    private static final Set<WeakReference<Object>> RECOMPOSE_SCOPES = Collections.newSetFromMap(new WeakHashMap<>());
+    private static final Set<WeakReference<Object>> RECOMPOSE_SCOPES = Collections.newSetFromMap(new WeakWeakHashMap<>());
     private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
 
     private SplitTunnelingSearchHook() {}
 
     public static void clear() {
         currentQuery = "";
+        latestTh9Ref = new WeakReference<>(null);
         ORIGINAL_TH9_LISTS.clear();
         RECOMPOSE_SCOPES.clear();
     }
@@ -48,6 +50,7 @@ public final class SplitTunnelingSearchHook {
 
     public static void onRenderSplitTunnelState(Object th9Obj, Object composerObj) {
         if (th9Obj != null) {
+            latestTh9Ref = new WeakReference<>(th9Obj);
             applyFilterToTh9(th9Obj);
         }
     }
@@ -73,10 +76,10 @@ public final class SplitTunnelingSearchHook {
 
             String q = currentQuery;
             if (q == null || q.isEmpty()) {
-                if (originals[0] != null && fieldA.get(th9Obj) != originals[0]) {
+                if (originals[0] != null) {
                     fieldA.set(th9Obj, originals[0]);
                 }
-                if (originals[1] != null && fieldB.get(th9Obj) != originals[1]) {
+                if (originals[1] != null) {
                     fieldB.set(th9Obj, originals[1]);
                 }
                 return;
@@ -94,34 +97,32 @@ public final class SplitTunnelingSearchHook {
     }
 
     private static void triggerComposeRecomposition(View decorView) {
+        Object latest = latestTh9Ref.get();
+        if (latest != null) {
+            applyFilterToTh9(latest);
+        }
         for (Object th9Obj : new ArrayList<>(ORIGINAL_TH9_LISTS.keySet())) {
-            if (th9Obj != null) {
+            if (th9Obj != null && th9Obj != latest) {
                 applyFilterToTh9(th9Obj);
             }
         }
 
-        // 캡처된 RecomposeScope(ay7)의 무효화(invalidate) 메서드 호출
+        // Lay7의 실제 invalidate() 메서드인 d()V (및 필요 시 c(null)) 호출
         for (WeakReference<Object> ref : new ArrayList<>(RECOMPOSE_SCOPES)) {
             Object scope = ref.get();
             if (scope == null) continue;
             try {
-                Method target = null;
-                try {
-                    target = scope.getClass().getMethod("invalidate");
-                } catch (NoSuchMethodException ignored) {
-                    for (Method m : scope.getClass().getDeclaredMethods()) {
-                        if (m.getParameterCount() == 0 && m.getReturnType() == void.class && !Modifier.isStatic(m.getModifiers())) {
-                            target = m;
-                            break;
-                        }
-                    }
-                }
-                if (target != null) {
-                    target.setAccessible(true);
-                    target.invoke(scope);
-                }
+                Method invalidateD = scope.getClass().getDeclaredMethod("d");
+                invalidateD.setAccessible(true);
+                invalidateD.invoke(scope);
             } catch (Throwable t) {
-                Log.w(TAG, "scope invalidate failed: " + t);
+                try {
+                    Method invalidateC = scope.getClass().getDeclaredMethod("c", Object.class);
+                    invalidateC.setAccessible(true);
+                    invalidateC.invoke(scope, (Object) null);
+                } catch (Throwable t2) {
+                    Log.w(TAG, "ay7 invalidate failed: " + t2);
+                }
             }
         }
 
