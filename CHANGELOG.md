@@ -1,3 +1,9 @@
+## [1.1.8](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.1.7...v1.1.8) (2026-12-10)
+
+### 🐛 Bug Fixes
+
+* remove bi9 hook to prevent BooleanConstant VerifyError ([7b6f87c](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/7b6f87c91ddd3f636deddab0bc7113f55c4dad55))
+
 ## [1.1.7](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.1.6...v1.1.7) (2026-12-10)
 
 ### 🐛 Bug Fixes
