@@ -9,7 +9,6 @@ import app.morphe.patcher.patch.patch
 private const val HOOK_CLASS = "Lapp/template/extension/extension/SplitTunnelingSearchHook;"
 private const val ATTACH_OVERLAY = "$HOOK_CLASS->attachSearchOverlay(Landroid/app/Activity;)V"
 private const val ON_RENDER_STATE = "$HOOK_CLASS->onRenderSplitTunnelState(Ljava/lang/Object;Ljava/lang/Object;)V"
-private const val ON_LAZY_LIST_RENDER = "$HOOK_CLASS->onLazyListRender()V"
 
 internal val splitTunnelingActivityOnCreateFingerprint = fingerprint {
     returns("V")
@@ -24,14 +23,6 @@ internal val splitTunnelingRenderComposableFingerprint = fingerprint {
     parameters("Lii9;", "Lth9;", "Lsc5;", "Lkn3;", "Lkn3;", "Lzm3;", "Ld26;", "Lcf1;", "I")
     custom { method, classDef ->
         classDef.type == "Lot4;" && method.name == "p"
-    }
-}
-
-internal val splitTunnelingLazyListLambdaFingerprint = fingerprint {
-    returns("Ljava/lang/Object;")
-    parameters("Ljava/lang/Object;")
-    custom { method, classDef ->
-        classDef.type == "Lrn0;" && method.name == "invoke"
     }
 }
 
@@ -58,17 +49,9 @@ val splitTunnelingSearchPatch = patch(
                 0,
                 """
                     move-object/from16 v0, p1
-                    move-object/from16 v1, p7
+                    move-object/from16 v1, p5
                     invoke-static {v0, v1}, $ON_RENDER_STATE
                 """.trimIndent(),
-            )
-        }
-
-        val lazyListMethod = splitTunnelingLazyListLambdaFingerprint.method
-        if (lazyListMethod.implementation?.instructions?.isNotEmpty() == true) {
-            lazyListMethod.addInstruction(
-                0,
-                "invoke-static {}, $ON_LAZY_LIST_RENDER",
             )
         }
     }

@@ -5,14 +5,15 @@ import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
-import android.text.Editable;
-import android.text.TextWatcher;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
+import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -27,65 +28,27 @@ public final class SplitTunnelingSearchHook {
     private static final String TAG = "CatSplitSearch";
     private static volatile String currentQuery = "";
     private static volatile WeakReference<Object> latestTh9Ref = new WeakReference<>(null);
+    private static volatile WeakReference<Object> systemAppsToggleRef = new WeakReference<>(null);
+    private static volatile boolean isToggling = false;
+
     private static final ConcurrentHashMap<Class<?>, List<Field>> FIELD_CACHE = new ConcurrentHashMap<>();
     private static final WeakHashMap<Object, List<?>[]> ORIGINAL_TH9_LISTS = new WeakHashMap<>();
     private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
-
-    private static Object composeTickState;
-    private static Method stateGetValue;
-    private static Method stateSetValue;
-    private static Object snapshotCompanion;
-    private static Method sendApplyNotifications;
-    private static int tickCounter = 0;
-
-    static {
-        try {
-            Class<?> snapshotStateKt = Class.forName("androidx.compose.runtime.SnapshotStateKt");
-            for (Method m : snapshotStateKt.getDeclaredMethods()) {
-                if (m.getName().equals("mutableStateOf") && m.getParameterCount() == 2) {
-                    Method policyMethod = snapshotStateKt.getDeclaredMethod("structuralEqualityPolicy");
-                    Object policy = policyMethod.invoke(null);
-                    composeTickState = m.invoke(null, 0, policy);
-                    break;
-                }
-            }
-            if (composeTickState != null) {
-                stateGetValue = composeTickState.getClass().getMethod("getValue");
-                stateSetValue = composeTickState.getClass().getMethod("setValue", Object.class);
-            }
-
-            Class<?> snapshotClass = Class.forName("androidx.compose.runtime.snapshots.Snapshot");
-            Field companionField = snapshotClass.getDeclaredField("Companion");
-            companionField.setAccessible(true);
-            snapshotCompanion = companionField.get(null);
-            if (snapshotCompanion != null) {
-                sendApplyNotifications = snapshotCompanion.getClass().getMethod("sendApplyNotifications");
-            }
-        } catch (Throwable t) {
-            Log.e(TAG, "Failed to init Compose SnapshotState", t);
-        }
-    }
 
     private SplitTunnelingSearchHook() {}
 
     public static void clear() {
         currentQuery = "";
         latestTh9Ref = new WeakReference<>(null);
+        systemAppsToggleRef = new WeakReference<>(null);
+        isToggling = false;
         ORIGINAL_TH9_LISTS.clear();
     }
 
-    public static void captureRecomposeScope(Object scope) {}
-
-    public static void onLazyListRender() {
-        try {
-            if (composeTickState != null && stateGetValue != null) {
-                stateGetValue.invoke(composeTickState);
-            }
-        } catch (Throwable ignored) {}
-    }
-
-    public static void onRenderSplitTunnelState(Object th9Obj, Object composerObj) {
-        onLazyListRender();
+    public static void onRenderSplitTunnelState(Object th9Obj, Object toggleCallback) {
+        if (toggleCallback != null) {
+            systemAppsToggleRef = new WeakReference<>(toggleCallback);
+        }
         if (th9Obj != null) {
             latestTh9Ref = new WeakReference<>(th9Obj);
             applyFilterToTh9(th9Obj);
@@ -133,7 +96,35 @@ public final class SplitTunnelingSearchHook {
         }
     }
 
-    private static void triggerComposeRecomposition() {
+    private static void invokeToggleCallback(Object callback) {
+        if (callback == null) return;
+        try {
+            Method target = null;
+            try {
+                target = callback.getClass().getMethod("invoke");
+            } catch (NoSuchMethodException ignored) {
+                for (Class<?> iface : callback.getClass().getInterfaces()) {
+                    for (Method m : iface.getMethods()) {
+                        if (m.getParameterCount() == 0 && !Modifier.isStatic(m.getModifiers())) {
+                            target = m;
+                            break;
+                        }
+                    }
+                    if (target != null) break;
+                }
+            }
+            if (target != null) {
+                target.setAccessible(true);
+                target.invoke(callback);
+            }
+        } catch (Throwable t) {
+            Log.e(TAG, "invokeToggleCallback failed", t);
+        }
+    }
+
+    private static void triggerSearchRefresh(String query) {
+        currentQuery = (query != null) ? query.trim().toLowerCase() : "";
+
         Object latest = latestTh9Ref.get();
         if (latest != null) {
             applyFilterToTh9(latest);
@@ -144,17 +135,20 @@ public final class SplitTunnelingSearchHook {
             }
         }
 
-        try {
-            if (composeTickState != null && stateSetValue != null) {
-                tickCounter++;
-                stateSetValue.invoke(composeTickState, tickCounter);
+        Object toggle = systemAppsToggleRef.get();
+        if (toggle == null || isToggling) return;
+
+        isToggling = true;
+        // 시스템 앱 표시 토글을 60ms 간격으로 2회 왕복 호출하여 강제 리컴포지션 유도
+        invokeToggleCallback(toggle);
+        MAIN_HANDLER.postDelayed(() -> {
+            try {
+                Object latestToggle = systemAppsToggleRef.get();
+                invokeToggleCallback(latestToggle != null ? latestToggle : toggle);
+            } finally {
+                isToggling = false;
             }
-            if (snapshotCompanion != null && sendApplyNotifications != null) {
-                sendApplyNotifications.invoke(snapshotCompanion);
-            }
-        } catch (Throwable t) {
-            Log.e(TAG, "Failed to notify Compose Snapshot", t);
-        }
+        }, 60L);
     }
 
     public static void attachSearchOverlay(Activity activity) {
@@ -175,61 +169,92 @@ public final class SplitTunnelingSearchHook {
                         return;
                     }
                 }
-                if (root.findViewWithTag("cat_split_search_bar") != null) return;
+                if (root.findViewWithTag("cat_split_search_container") != null) return;
 
                 float density = activity.getResources().getDisplayMetrics().density;
 
+                LinearLayout container = new LinearLayout(activity);
+                container.setTag("cat_split_search_container");
+                container.setOrientation(LinearLayout.HORIZONTAL);
+                container.setGravity(Gravity.CENTER_VERTICAL);
+                container.setElevation(24f * density);
+
                 EditText searchBox = new EditText(activity);
-                searchBox.setTag("cat_split_search_bar");
                 searchBox.setHint("앱 이름 또는 패키지명 검색...");
                 searchBox.setTextColor(Color.WHITE);
                 searchBox.setHintTextColor(Color.parseColor("#B0B8C4"));
                 searchBox.setTextSize(14f);
                 searchBox.setSingleLine(true);
+                searchBox.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
                 searchBox.setFocusable(true);
                 searchBox.setFocusableInTouchMode(true);
                 searchBox.setClickable(true);
-                searchBox.setElevation(24f * density);
 
-                GradientDrawable bg = new GradientDrawable();
-                bg.setColor(Color.parseColor("#F21E1E2E"));
-                bg.setCornerRadius(12f * density);
-                bg.setStroke((int) (1.5f * density), Color.parseColor("#6D4AFF"));
-                searchBox.setBackground(bg);
+                GradientDrawable inputBg = new GradientDrawable();
+                inputBg.setColor(Color.parseColor("#F21E1E2E"));
+                inputBg.setCornerRadius(12f * density);
+                inputBg.setStroke((int) (1.5f * density), Color.parseColor("#6D4AFF"));
+                searchBox.setBackground(inputBg);
 
                 int padH = (int) (14 * density);
                 int padV = (int) (10 * density);
                 searchBox.setPadding(padH, padV, padH, padV);
 
-                FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
+                LinearLayout.LayoutParams inputParams = new LinearLayout.LayoutParams(
+                    0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    1f
+                );
+
+                Button searchBtn = new Button(activity);
+                searchBtn.setText("검색");
+                searchBtn.setTextColor(Color.WHITE);
+                searchBtn.setTextSize(13f);
+                searchBtn.setAllCaps(false);
+                searchBtn.setMinWidth(0);
+                searchBtn.setMinimumWidth(0);
+                searchBtn.setPadding((int) (14 * density), padV, (int) (14 * density), padV);
+
+                GradientDrawable btnBg = new GradientDrawable();
+                btnBg.setColor(Color.parseColor("#6D4AFF"));
+                btnBg.setCornerRadius(12f * density);
+                searchBtn.setBackground(btnBg);
+
+                LinearLayout.LayoutParams btnParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                );
+                btnParams.leftMargin = (int) (8 * density);
+
+                Runnable doSearch = () -> {
+                    if (!activity.isFinishing() && !activity.isDestroyed()) {
+                        triggerSearchRefresh(searchBox.getText() != null ? searchBox.getText().toString() : "");
+                    }
+                };
+
+                searchBtn.setOnClickListener(v -> doSearch.run());
+                searchBox.setOnEditorActionListener((v, actionId, event) -> {
+                    if (actionId == EditorInfo.IME_ACTION_SEARCH || actionId == EditorInfo.IME_ACTION_DONE) {
+                        doSearch.run();
+                        return true;
+                    }
+                    return false;
+                });
+
+                container.addView(searchBox, inputParams);
+                container.addView(searchBtn, btnParams);
+
+                FrameLayout.LayoutParams containerParams = new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
                 );
-                params.gravity = Gravity.TOP;
-                params.topMargin = (int) (108 * density);
-                params.leftMargin = (int) (16 * density);
-                params.rightMargin = (int) (16 * density);
+                containerParams.gravity = Gravity.TOP;
+                containerParams.topMargin = (int) (108 * density);
+                containerParams.leftMargin = (int) (16 * density);
+                containerParams.rightMargin = (int) (16 * density);
 
-                searchBox.addTextChangedListener(new TextWatcher() {
-                    @Override
-                    public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-
-                    @Override
-                    public void onTextChanged(CharSequence s, int start, int before, int count) {
-                        currentQuery = (s != null) ? s.toString().trim().toLowerCase() : "";
-                        MAIN_HANDLER.post(() -> {
-                            if (!activity.isFinishing() && !activity.isDestroyed()) {
-                                triggerComposeRecomposition();
-                            }
-                        });
-                    }
-
-                    @Override
-                    public void afterTextChanged(Editable s) {}
-                });
-
-                root.addView(searchBox, params);
-                searchBox.bringToFront();
+                root.addView(container, containerParams);
+                container.bringToFront();
             } catch (Throwable ignored) {}
         });
     }
