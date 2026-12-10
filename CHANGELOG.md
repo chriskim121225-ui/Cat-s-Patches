@@ -1,3 +1,9 @@
+## [1.3.1](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.3.0...v1.3.1) (2026-12-10)
+
+### 🐛 Bug Fixes
+
+* use move-object/from16 for high parameter registers in ot4.p ([d472e27](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/d472e271ab151db75830aea36356bfe3b6255bf2))
+
 ## [1.3.0](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.2.0...v1.3.0) (2026-12-10)
 
 ### ✨ New Features
