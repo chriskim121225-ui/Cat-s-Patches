@@ -5,15 +5,11 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.fingerprint
 import app.morphe.patcher.patch.patch
-import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction22c
-import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 
 private const val HOOK_CLASS = "Lapp/template/extension/extension/SplitTunnelingSearchHook;"
 private const val ATTACH_OVERLAY = "$HOOK_CLASS->attachSearchOverlay(Landroid/app/Activity;)V"
 private const val ON_RENDER_STATE = "$HOOK_CLASS->onRenderSplitTunnelState(Ljava/lang/Object;Ljava/lang/Object;)V"
-private const val CAPTURE_SCOPE = "$HOOK_CLASS->captureRecomposeScope(Ljava/lang/Object;)V"
+private const val ON_LAZY_LIST_RENDER = "$HOOK_CLASS->onLazyListRender()V"
 
 internal val splitTunnelingActivityOnCreateFingerprint = fingerprint {
     returns("V")
@@ -28,6 +24,14 @@ internal val splitTunnelingRenderComposableFingerprint = fingerprint {
     parameters("Lii9;", "Lth9;", "Lsc5;", "Lkn3;", "Lkn3;", "Lzm3;", "Ld26;", "Lcf1;", "I")
     custom { method, classDef ->
         classDef.type == "Lot4;" && method.name == "p"
+    }
+}
+
+internal val splitTunnelingLazyListLambdaFingerprint = fingerprint {
+    returns("Ljava/lang/Object;")
+    parameters("Ljava/lang/Object;")
+    custom { method, classDef ->
+        classDef.type == "Lrn0;" && method.name == "invoke"
     }
 }
 
@@ -49,30 +53,7 @@ val splitTunnelingSearchPatch = patch(
         }
 
         val renderMethod = splitTunnelingRenderComposableFingerprint.method
-        val renderImpl = renderMethod.implementation
-        if (renderImpl != null && renderImpl.instructions.isNotEmpty()) {
-            val localCount = renderImpl.registerCount - 9
-
-            // 1) 끝부분의 ay7.d = sn0 직후에서 RecomposeScope(ay7) 캡처 (역순 삽입으로 인덱스 유지)
-            val scopePutIndices = renderImpl.instructions.mapIndexedNotNull { index, inst ->
-                if (inst.opcode == Opcode.IPUT_OBJECT && inst is Instruction22c) {
-                    val fieldRef = inst.reference as? FieldReference
-                    if (fieldRef?.definingClass == "Lay7;" && fieldRef.name == "d") index else null
-                } else {
-                    null
-                }
-            }.asReversed()
-
-            for (idx in scopePutIndices) {
-                val rawObjReg = (renderImpl.instructions[idx] as TwoRegisterInstruction).registerB
-                val regExpr = if (rawObjReg < localCount) "v$rawObjReg" else "p${rawObjReg - localCount}"
-                renderMethod.addInstruction(
-                    idx + 1,
-                    "invoke-static {$regExpr}, $CAPTURE_SCOPE",
-                )
-            }
-
-            // 2) 진입 시 th9(p1) 필터링 적용
+        if (renderMethod.implementation?.instructions?.isNotEmpty() == true) {
             renderMethod.addInstructions(
                 0,
                 """
@@ -80,6 +61,14 @@ val splitTunnelingSearchPatch = patch(
                     move-object/from16 v1, p7
                     invoke-static {v0, v1}, $ON_RENDER_STATE
                 """.trimIndent(),
+            )
+        }
+
+        val lazyListMethod = splitTunnelingLazyListLambdaFingerprint.method
+        if (lazyListMethod.implementation?.instructions?.isNotEmpty() == true) {
+            lazyListMethod.addInstruction(
+                0,
+                "invoke-static {}, $ON_LAZY_LIST_RENDER",
             )
         }
     }

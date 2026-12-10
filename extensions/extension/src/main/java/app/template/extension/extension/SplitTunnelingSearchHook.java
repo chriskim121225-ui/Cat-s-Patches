@@ -31,10 +31,11 @@ public final class SplitTunnelingSearchHook {
     private static final WeakHashMap<Object, List<?>[]> ORIGINAL_TH9_LISTS = new WeakHashMap<>();
     private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
 
-    // Compose 공식 리컴포지션 트리거용 MutableState<Integer>
     private static Object composeTickState;
     private static Method stateGetValue;
     private static Method stateSetValue;
+    private static Object snapshotCompanion;
+    private static Method sendApplyNotifications;
     private static int tickCounter = 0;
 
     static {
@@ -52,8 +53,16 @@ public final class SplitTunnelingSearchHook {
                 stateGetValue = composeTickState.getClass().getMethod("getValue");
                 stateSetValue = composeTickState.getClass().getMethod("setValue", Object.class);
             }
+
+            Class<?> snapshotClass = Class.forName("androidx.compose.runtime.snapshots.Snapshot");
+            Field companionField = snapshotClass.getDeclaredField("Companion");
+            companionField.setAccessible(true);
+            snapshotCompanion = companionField.get(null);
+            if (snapshotCompanion != null) {
+                sendApplyNotifications = snapshotCompanion.getClass().getMethod("sendApplyNotifications");
+            }
         } catch (Throwable t) {
-            Log.e(TAG, "Failed to init Compose MutableState", t);
+            Log.e(TAG, "Failed to init Compose SnapshotState", t);
         }
     }
 
@@ -65,19 +74,18 @@ public final class SplitTunnelingSearchHook {
         ORIGINAL_TH9_LISTS.clear();
     }
 
-    public static void captureRecomposeScope(Object scope) {
-        // 하위 호환용 유지
-    }
+    public static void captureRecomposeScope(Object scope) {}
 
-    public static void onRenderSplitTunnelState(Object th9Obj, Object composerObj) {
-        // 1. Compose 컴포지션 실행 중 공식 State를 구독(read)시킴
+    public static void onLazyListRender() {
         try {
             if (composeTickState != null && stateGetValue != null) {
                 stateGetValue.invoke(composeTickState);
             }
         } catch (Throwable ignored) {}
+    }
 
-        // 2. th9 필터링 적용
+    public static void onRenderSplitTunnelState(Object th9Obj, Object composerObj) {
+        onLazyListRender();
         if (th9Obj != null) {
             latestTh9Ref = new WeakReference<>(th9Obj);
             applyFilterToTh9(th9Obj);
@@ -136,14 +144,16 @@ public final class SplitTunnelingSearchHook {
             }
         }
 
-        // Compose 공식 State 값을 변경하여 구독 중인 ot4.p를 즉시 재실행(리컴포지션)시킴
         try {
             if (composeTickState != null && stateSetValue != null) {
                 tickCounter++;
                 stateSetValue.invoke(composeTickState, tickCounter);
             }
+            if (snapshotCompanion != null && sendApplyNotifications != null) {
+                sendApplyNotifications.invoke(snapshotCompanion);
+            }
         } catch (Throwable t) {
-            Log.e(TAG, "Failed to update Compose MutableState", t);
+            Log.e(TAG, "Failed to notify Compose Snapshot", t);
         }
     }
 
