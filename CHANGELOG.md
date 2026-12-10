@@ -1,3 +1,9 @@
+## [1.2.0](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.1.8...v1.2.0) (2026-12-10)
+
+### ✨ New Features
+
+* capture ek9 state flows to trigger live list filtering ([9daa107](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/9daa10729e7de58abc15e6ad539b987253654d60))
+
 ## [1.1.8](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.1.7...v1.1.8) (2026-12-10)
 
 ### 🐛 Bug Fixes
