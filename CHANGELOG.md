@@ -1,3 +1,9 @@
+## [1.3.3](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.3.2...v1.3.3) (2026-12-10)
+
+### 🐛 Bug Fixes
+
+* remove premature Composer.s() call causing group stack underflow ([9b7295b](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/9b7295bd5b13a1cd22c7adcd770857cb8a0bfdfa))
+
 ## [1.3.2](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.3.1...v1.3.2) (2026-12-10)
 
 ### 🐛 Bug Fixes
