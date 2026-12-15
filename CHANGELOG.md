@@ -1,3 +1,13 @@
+## [1.7.0](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.6.0...v1.7.0) (2026-12-15)
+
+### ✨ New Features
+
+* **malwarebytes:** add Korean localization ([c59edd7](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/c59edd76487330f2348e5af6a4bc7642391616f1))
+
+### 🐛 Bug Fixes
+
+* **malwarebytes:** specify packageName and app name in Compatibility ([decf8e0](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/decf8e053ca455249d1c1927778a1a82832c0701))
+
 ## [1.6.0](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.5.1...v1.6.0) (2026-12-10)
 
 ### ✨ New Features

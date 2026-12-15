@@ -1,6 +1,14 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.6.0** (`main`) · **6 patches** across **2 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.7.0** (`main`) · **7 patches** across **3 apps** · back to [README](README.md)
+
+---
+
+## Malwarebytes (org.malwarebytes.antimalware)
+
+| Patch | Details |
+|---|---|
+| **Add Korean localization** | Adds Korean language support (values-ko) to Malwarebytes. |
 
 ---
 
