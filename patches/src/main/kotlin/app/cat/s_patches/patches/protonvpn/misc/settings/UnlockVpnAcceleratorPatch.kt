@@ -11,14 +11,15 @@ import app.morphe.patcher.resource.ResourceType
 import app.morphe.patcher.resource.resourceId
 import app.morphe.patcher.util.getReference
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 internal val vpnAcceleratorUiItemFingerprint = fingerprint {
     returns("Ljava/lang/Object;")
+    parameters("Ljava/lang/Object;")
     custom { method, _ ->
+        if (method.name != "invokeSuspend") return@custom false
         val titleId = resourceId(ResourceType.STRING, "settings_vpn_accelerator_title").toInt()
         method.implementation?.instructions?.any { inst ->
             (inst as? NarrowLiteralInstruction)?.narrowLiteral == titleId
@@ -34,39 +35,34 @@ val unlockVpnAcceleratorPatch = patch(
     compatibleWith(AppCompatibilities.PROTON_VPN, AppCompatibilities.PROTON_VPN_FDROID)
 
     execute {
-        // 1. 설정 화면(p59.invokeSuspend)의 VPN Accelerator 항목 잠금 플래그(Z)를 false(0x0)로 해제
-        val titleId = resourceId(ResourceType.STRING, "settings_vpn_accelerator_title").toInt()
         val method = vpnAcceleratorUiItemFingerprint.method
         val instructions = method.implementation?.instructions
             ?: throw PatchException("No implementation found in $method")
 
-        val titleIndex = instructions.indexOfFirst { inst ->
-            (inst as? NarrowLiteralInstruction)?.narrowLiteral == titleId
-        }
-        if (titleIndex < 0) {
-            throw PatchException("Could not find settings_vpn_accelerator_title in $method")
-        }
+        // p59.invokeSuspend 내부의 isFreeUser() 호출 결과를 false(0x0)로 덮어써 UI 잠금 해제
+        val isFreeIndices = instructions.withIndex()
+            .filter { (_, inst) ->
+                val ref = inst.getReference<MethodReference>()
+                ref != null && ref.name == "isFreeUser" && ref.returnType == "Z"
+            }
+            .map { it.index }
 
-        val initIndex = (titleIndex until minOf(titleIndex + 25, instructions.size)).firstOrNull { idx ->
-            val ref = instructions[idx].getReference<MethodReference>()
-            ref != null && ref.name == "<init>" && ref.parameterTypes.size >= 5 &&
-                ref.parameterTypes[0].toString() == "Ljava/io/Serializable;" &&
-                ref.parameterTypes[1].toString() == "Z"
-        } ?: throw PatchException("Could not find setting item constructor after titleId in $method")
-
-        val initInsn = method.getInstruction(initIndex)
-        val boolRegister = when (initInsn.opcode) {
-            Opcode.INVOKE_DIRECT_RANGE -> (initInsn as RegisterRangeInstruction).startRegister + 2
-            Opcode.INVOKE_DIRECT -> (initInsn as FiveRegisterInstruction).registerE
-            else -> throw PatchException("Unexpected opcode for <init>: ${initInsn.opcode}")
+        if (isFreeIndices.isEmpty()) {
+            throw PatchException("Could not find isFreeUser() check in $method")
         }
 
-        method.addInstructions(
-            initIndex,
-            "const/4 v$boolRegister, 0x0",
-        )
+        isFreeIndices.asReversed().forEach { index ->
+            val moveInsn = method.getInstruction(index + 1)
+            if (moveInsn.opcode == Opcode.MOVE_RESULT) {
+                val reg = (moveInsn as OneRegisterInstruction).registerA
+                method.addInstructions(
+                    index + 2,
+                    "const/4 v$reg, 0x0",
+                )
+            }
+        }
 
-        // 2. 기능 백엔드 제한 가드(getVpnAccelerator)가 있다면 함께 해제
+        // 백엔드 제한 가드(getVpnAccelerator)가 존재하는 경우 함께 해제
         try {
             val guardMethod = restrictionGuardFingerprint("getVpnAccelerator").method
             guardMethod.addInstructions(
@@ -77,7 +73,7 @@ val unlockVpnAcceleratorPatch = patch(
                 """.trimIndent(),
             )
         } catch (_: Exception) {
-            // getVpnAccelerator 가드가 인라인된 경우 무시
+            // 인라인된 경우 무시
         }
     }
 }

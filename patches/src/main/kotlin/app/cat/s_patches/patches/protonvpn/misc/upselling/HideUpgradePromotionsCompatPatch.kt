@@ -17,9 +17,12 @@ internal val upgradeDialogOnCreateFingerprint = fingerprint {
     }
 }
 
-internal val homeUpsellCarouselHeadlineFingerprint = fingerprint {
-    returns("Ljava/lang/Object;")
+internal val homeUpsellCarouselComposableFingerprint = fingerprint {
+    returns("V")
     custom { method, _ ->
+        val hasComposer = method.parameterTypes.any { it.toString() == "Landroidx/compose/runtime/Composer;" }
+        if (!hasComposer) return@custom false
+
         val headlineId = resourceId(ResourceType.STRING, "home_upsell_carousel_headline").toInt()
         method.implementation?.instructions?.any { inst ->
             (inst as? NarrowLiteralInstruction)?.narrowLiteral == headlineId
@@ -44,13 +47,10 @@ val hideUpgradePromotionsCompatPatch = patch(
             """.trimIndent(),
         )
 
-        // 2. 홈 업셀 캐러셀 렌더링 진입 즉시 Unit 반환하여 배너 숨김
-        homeUpsellCarouselHeadlineFingerprint.method.addInstructions(
+        // 2. 반환 타입이 Void("V")이고 Composer를 받는 실제 @Composable UI 함수만 즉시 return-void 처리
+        homeUpsellCarouselComposableFingerprint.method.addInstructions(
             0,
-            """
-                sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
-                return-object v0
-            """.trimIndent(),
+            "return-void",
         )
     }
 }
