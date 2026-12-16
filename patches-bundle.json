@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-16T12:26:58",
-  "description": "## [1.8.1](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.8.0...v1.8.1) (2026-12-16)\n\n### 🐛 Bug Fixes\n\n* **protonvpn:** resolve startup crash in upsell and VPN Accelerator patches ([f17ecf2](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/f17ecf2ec79565cab6fcbea709dfcef04b25b2ef))",
-  "download_url": "https://github.com/chriskim121225-ui/Cat-s-Patches/releases/download/v1.8.1/patches-1.8.1.mpp",
+  "created_at": "2026-12-16T13:43:40",
+  "description": "## [1.8.2](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.8.1...v1.8.2) (2026-12-16)\n\n### 🐛 Bug Fixes\n\n* **protonvpn:** skip upsell rendering only on headline branch in yw7.C ([b372e97](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/b372e973d755bfc11d69d0befd05fb3fd940eafd))",
+  "download_url": "https://github.com/chriskim121225-ui/Cat-s-Patches/releases/download/v1.8.2/patches-1.8.2.mpp",
   "signature_download_url": "",
-  "version": "1.8.1"
+  "version": "1.8.2"
 }
