@@ -1,3 +1,9 @@
+## [1.8.2](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.8.1...v1.8.2) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* **protonvpn:** skip upsell rendering only on headline branch in yw7.C ([b372e97](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/b372e973d755bfc11d69d0befd05fb3fd940eafd))
+
 ## [1.8.1](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.8.0...v1.8.1) (2026-12-16)
 
 ### 🐛 Bug Fixes
