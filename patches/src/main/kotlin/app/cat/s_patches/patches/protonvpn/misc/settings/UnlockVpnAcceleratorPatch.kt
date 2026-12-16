@@ -35,12 +35,12 @@ internal object VpnAcceleratorToggleUpdateFingerprint : Fingerprint(
     returnType = "Lcom/protonvpn/android/settings/data/LocalUserSettings;",
     parameters = listOf(
         "Lcom/protonvpn/android/settings/data/LocalUserSettings;",
-        "Ldefpackage/feb;",
+        "Lfeb;",
         "Z",
-        "Ldefpackage/y09;",
+        "Ly09;",
     ),
     custom = { method, classDef ->
-        classDef.type == "Ldefpackage/kb0;" && method.name == "a"
+        classDef.type == "Lkb0;" && method.name == "a"
     },
 )
 
@@ -91,7 +91,7 @@ val unlockVpnAcceleratorPatch = patch(
         val lockFlagRegister = args[2]
         method.addInstruction(initIndex, "const/16 v$lockFlagRegister, 0x0")
 
-        // 2. kb0.a(LocalUserSettings, feb, boolean, y09) 내부의 feb.d() (maxTier >= 2 체크) 결과를 true(0x1)로 강제
+        // 2. Lkb0;->a(LocalUserSettings, Lfeb;, Z, Ly09;) 내부의 Lfeb;->d() (maxTier >= 2 체크) 결과를 true(0x1)로 강제
         val updateMethod = VpnAcceleratorToggleUpdateFingerprint.method
         val updateInsns = updateMethod.implementation?.instructions
             ?: throw PatchException("No implementation found in $updateMethod")
@@ -99,13 +99,13 @@ val unlockVpnAcceleratorPatch = patch(
         val febDIndices = updateInsns.withIndex()
             .filter { (_, inst) ->
                 val ref = inst.getReference<MethodReference>()
-                ref != null && ref.definingClass == "Ldefpackage/feb;" &&
+                ref != null && ref.definingClass == "Lfeb;" &&
                     ref.name == "d" && ref.returnType == "Z"
             }
             .map { it.index }
 
         if (febDIndices.isEmpty()) {
-            throw PatchException("Could not find feb.d() check in $updateMethod")
+            throw PatchException("Could not find Lfeb;->d() check in $updateMethod")
         }
 
         febDIndices.asReversed().forEach { idx ->
