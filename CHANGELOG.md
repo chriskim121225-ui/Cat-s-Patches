@@ -1,3 +1,9 @@
+## [1.8.3](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.8.2...v1.8.3) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* **protonvpn:** clear lock flag register directly in p59.invokeSuspend ([050579e](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/050579e0efa4798d255954fd532a2404e7fa002f))
+
 ## [1.8.2](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.8.1...v1.8.2) (2026-12-16)
 
 ### 🐛 Bug Fixes
