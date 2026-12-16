@@ -4,7 +4,6 @@ import app.cat.s_patches.patches.protonvpn.misc.restrictions.keepUserSetting
 import app.cat.s_patches.patches.protonvpn.misc.restrictions.restrictionGuardFingerprint
 import app.cat.s_patches.patches.shared.compat.AppCompatibilities
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
@@ -52,71 +51,87 @@ val unlockVpnAcceleratorPatch = patch(
     compatibleWith(AppCompatibilities.PROTON_VPN, AppCompatibilities.PROTON_VPN_FDROID)
 
     execute {
-        // 1. p59.invokeSuspend에서 Lu49.<init>의 잠금 플래그(Z, 2번 슬롯)를 0x0으로 설정
         val titleId = resourceId(ResourceType.STRING, "settings_vpn_accelerator_title").toInt()
         val match = VpnAcceleratorItemFingerprint.match()
         val method = match.method
         val instructions = method.implementation?.instructions
             ?: throw PatchException("No implementation found in $method")
 
+        // 삽입할 (인덱스, Smali 코드) 쌍을 모은 뒤 인덱스 내림차순(역순)으로 한 번에 삽입하여 인덱스 밀림 방지
+        val patchesToInsert = mutableListOf<Pair<Int, String>>()
+
+        // 1. p59.invokeSuspend 내부의 Lfeb;->c() (무료 유저 판별) 결과를 false(0x0)로 강제
+        instructions.forEachIndexed { idx, inst ->
+            val ref = inst.getReference<MethodReference>()
+            if (ref != null && ref.definingClass == "Lfeb;" &&
+                ref.name == "c" && ref.returnType == "Z"
+            ) {
+                val moveInsn = method.getInstruction(idx + 1)
+                if (moveInsn.opcode == Opcode.MOVE_RESULT) {
+                    val reg = (moveInsn as OneRegisterInstruction).registerA
+                    patchesToInsert.add((idx + 2) to "const/16 v$reg, 0x0")
+                }
+            }
+        }
+
+        // 2. Lu49.<init>의 잠금 플래그(Z, 2번 슬롯)도 0x0으로 설정
         val titleIndex = instructions.indexOfFirst { inst ->
             (inst as? NarrowLiteralInstruction)?.narrowLiteral == titleId
         }
-        if (titleIndex < 0) {
-            throw PatchException("Could not find settings_vpn_accelerator_title in $method")
+        if (titleIndex >= 0) {
+            val initIndex = (titleIndex until minOf(titleIndex + 20, instructions.size)).firstOrNull { idx ->
+                val ref = instructions[idx].getReference<MethodReference>()
+                ref != null && ref.name == "<init>" &&
+                    ref.parameterTypes.size >= 3 &&
+                    ref.parameterTypes[0].toString() == "Ljava/io/Serializable;" &&
+                    ref.parameterTypes[1].toString() == "Z" &&
+                    ref.parameterTypes[2].toString() == "I"
+            }
+            if (initIndex != null) {
+                val initInsn = method.getInstruction(initIndex)
+                val args = when (initInsn) {
+                    is RegisterRangeInstruction -> List(initInsn.registerCount) { initInsn.startRegister + it }
+                    is FiveRegisterInstruction -> listOf(
+                        initInsn.registerC,
+                        initInsn.registerD,
+                        initInsn.registerE,
+                        initInsn.registerF,
+                        initInsn.registerG,
+                    ).take(initInsn.registerCount)
+                    else -> emptyList()
+                }
+                if (args.size >= 3) {
+                    patchesToInsert.add(initIndex to "const/16 v${args[2]}, 0x0")
+                }
+            }
         }
 
-        val initIndex = (titleIndex until minOf(titleIndex + 20, instructions.size)).firstOrNull { idx ->
-            val ref = instructions[idx].getReference<MethodReference>()
-            ref != null && ref.name == "<init>" &&
-                ref.parameterTypes.size >= 3 &&
-                ref.parameterTypes[0].toString() == "Ljava/io/Serializable;" &&
-                ref.parameterTypes[1].toString() == "Z" &&
-                ref.parameterTypes[2].toString() == "I"
-        } ?: throw PatchException("Could not find Lu49.<init> after settings_vpn_accelerator_title in $method")
-
-        val initInsn = method.getInstruction(initIndex)
-        val args = when (initInsn) {
-            is RegisterRangeInstruction -> List(initInsn.registerCount) { initInsn.startRegister + it }
-            is FiveRegisterInstruction -> listOf(
-                initInsn.registerC,
-                initInsn.registerD,
-                initInsn.registerE,
-                initInsn.registerF,
-                initInsn.registerG,
-            ).take(initInsn.registerCount)
-            else -> throw PatchException("Unexpected opcode for <init>: ${initInsn.opcode}")
+        patchesToInsert.sortedByDescending { it.first }.forEach { (idx, smali) ->
+            method.addInstructions(idx, smali)
         }
 
-        val lockFlagRegister = args[2]
-        method.addInstruction(initIndex, "const/16 v$lockFlagRegister, 0x0")
-
-        // 2. Lkb0;->a(LocalUserSettings, Lfeb;, Z, Ly09;) 내부의 Lfeb;->d() (maxTier >= 2 체크) 결과를 true(0x1)로 강제
+        // 3. Lkb0;->a(LocalUserSettings, Lfeb;, Z, Ly09;) 내부의 Lfeb;->d() (maxTier >= 2 체크) 결과를 true(0x1)로 강제
         val updateMethod = VpnAcceleratorToggleUpdateFingerprint.method
         val updateInsns = updateMethod.implementation?.instructions
             ?: throw PatchException("No implementation found in $updateMethod")
 
-        val febDIndices = updateInsns.withIndex()
+        updateInsns.withIndex()
             .filter { (_, inst) ->
                 val ref = inst.getReference<MethodReference>()
                 ref != null && ref.definingClass == "Lfeb;" &&
                     ref.name == "d" && ref.returnType == "Z"
             }
             .map { it.index }
-
-        if (febDIndices.isEmpty()) {
-            throw PatchException("Could not find Lfeb;->d() check in $updateMethod")
-        }
-
-        febDIndices.asReversed().forEach { idx ->
-            val moveInsn = updateMethod.getInstruction(idx + 1)
-            if (moveInsn.opcode == Opcode.MOVE_RESULT) {
-                val reg = (moveInsn as OneRegisterInstruction).registerA
-                updateMethod.addInstructions(idx + 2, "const/16 v$reg, 0x1")
+            .asReversed()
+            .forEach { idx ->
+                val moveInsn = updateMethod.getInstruction(idx + 1)
+                if (moveInsn.opcode == Opcode.MOVE_RESULT) {
+                    val reg = (moveInsn as OneRegisterInstruction).registerA
+                    updateMethod.addInstructions(idx + 2, "const/16 v$reg, 0x1")
+                }
             }
-        }
 
-        // 3. 무료 유저 설정 초기화 방지
+        // 4. 무료 유저 설정 초기화 방지
         keepUserSetting(restrictionGuardFingerprint("getVpnAccelerator"))
     }
 }
