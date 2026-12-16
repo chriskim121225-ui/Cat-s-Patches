@@ -1,3 +1,9 @@
+## [1.8.1](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.8.0...v1.8.1) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* **protonvpn:** resolve startup crash in upsell and VPN Accelerator patches ([f17ecf2](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/f17ecf2ec79565cab6fcbea709dfcef04b25b2ef))
+
 ## [1.8.0](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.7.0...v1.8.0) (2026-12-16)
 
 ### ✨ New Features
