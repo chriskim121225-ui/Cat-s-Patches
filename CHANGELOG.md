@@ -1,3 +1,9 @@
+## [1.8.9](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.8.8...v1.8.9) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* **protonvpn:** use raw Smali descriptors Lkb0;, Lfeb;, Ly09; ([247bb48](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/247bb4886c38936df2564f2c7cda251ee07020eb))
+
 ## [1.8.8](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.8.7...v1.8.8) (2026-12-16)
 
 ### 🐛 Bug Fixes
