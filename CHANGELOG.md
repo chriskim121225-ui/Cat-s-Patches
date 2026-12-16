@@ -1,3 +1,9 @@
+## [1.8.7](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.8.6...v1.8.7) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* **protonvpn:** use const/16 on lock flag slot in p59.invokeSuspend ([43d3589](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/43d35899f81497b236970c8fc67f2f0242dcd090))
+
 ## [1.8.6](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.8.5...v1.8.6) (2026-12-16)
 
 ### 🐛 Bug Fixes
