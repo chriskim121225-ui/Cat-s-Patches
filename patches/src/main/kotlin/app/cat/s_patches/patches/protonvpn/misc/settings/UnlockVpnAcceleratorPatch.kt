@@ -1,32 +1,21 @@
 package app.cat.s_patches.patches.protonvpn.misc.settings
 
+import app.cat.s_patches.patches.protonvpn.misc.restrictions.freeUserCheckFingerprint
 import app.cat.s_patches.patches.protonvpn.misc.restrictions.restrictionGuardFingerprint
 import app.cat.s_patches.patches.shared.compat.AppCompatibilities
+import app.morphe.patcher.InstructionLocation.MatchAfterWithin
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.fingerprint
-import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.methodCall
+import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.patch
-import app.morphe.patcher.resource.ResourceType
-import app.morphe.patcher.resource.resourceId
 import app.morphe.patcher.util.getReference
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
-internal val vpnAcceleratorUiItemFingerprint = fingerprint {
-    returns("Ljava/lang/Object;")
-    parameters("Ljava/lang/Object;")
-    custom { method, _ ->
-        if (method.name != "invokeSuspend") return@custom false
-        val titleId = resourceId(ResourceType.STRING, "settings_vpn_accelerator_title").toInt()
-        method.implementation?.instructions?.any { inst ->
-            (inst as? NarrowLiteralInstruction)?.narrowLiteral == titleId
-        } == true
-    }
-}
+private const val LOCAL_USER_SETTINGS = "Lcom/protonvpn/android/settings/data/LocalUserSettings;"
+private const val VPN_ACCELERATOR_PROPERTY = "VpnAccelerator"
 
 @Suppress("unused")
 val unlockVpnAcceleratorPatch = patch(
@@ -36,39 +25,37 @@ val unlockVpnAcceleratorPatch = patch(
     compatibleWith(AppCompatibilities.PROTON_VPN, AppCompatibilities.PROTON_VPN_FDROID)
 
     execute {
-        // 1. Lp59;->invokeSuspend 내에서 settings_vpn_accelerator_title 직후의 항목 생성자 잠금 플래그(Z)를 0x0으로 설정
-        val titleId = resourceId(ResourceType.STRING, "settings_vpn_accelerator_title").toInt()
-        val method = vpnAcceleratorUiItemFingerprint.method
-        val instructions = method.implementation?.instructions
-            ?: throw PatchException("No implementation found in $method")
-
-        val titleIndex = instructions.indexOfFirst { inst ->
-            (inst as? NarrowLiteralInstruction)?.narrowLiteral == titleId
-        }
-        if (titleIndex < 0) {
-            throw PatchException("Could not find settings_vpn_accelerator_title in $method")
+        // 1. LocalUserSettings의 VpnAccelerator getter를 읽는 무료 사용자 체크 분기 해제
+        val getters = classDefBy(LOCAL_USER_SETTINGS).methods.filter {
+            VPN_ACCELERATOR_PROPERTY in it.name && it.parameterTypes.isEmpty() && it.returnType != "V"
         }
 
-        val initIndex = (titleIndex until minOf(titleIndex + 25, instructions.size)).firstOrNull { idx ->
-            val ref = instructions[idx].getReference<MethodReference>()
-            ref != null && ref.name == "<init>" && ref.parameterTypes.size >= 5 &&
-                ref.parameterTypes[0].toString() == "Ljava/io/Serializable;" &&
-                ref.parameterTypes[1].toString() == "Z"
-        } ?: throw PatchException("Could not find setting item constructor after titleId in $method")
-
-        val initInsn = method.getInstruction(initIndex)
-        val boolRegister = when (initInsn.opcode) {
-            Opcode.INVOKE_DIRECT_RANGE -> (initInsn as RegisterRangeInstruction).startRegister + 2
-            Opcode.INVOKE_DIRECT -> (initInsn as FiveRegisterInstruction).registerE
-            else -> throw PatchException("Unexpected opcode for <init>: ${initInsn.opcode}")
+        if (getters.isNotEmpty()) {
+            val readFilters = getters.map { methodCall(it, location = MatchAfterWithin(10)) }.toTypedArray()
+            try {
+                val checkMatch = freeUserCheckFingerprint(followingFilters = readFilters).match()
+                val method = checkMatch.method
+                val instructions = method.implementation?.instructions.orEmpty()
+                instructions.withIndex()
+                    .filter { (_, inst) ->
+                        val ref = inst.getReference<MethodReference>()
+                        ref != null && ref.name == "isFreeUser" && ref.returnType == "Z"
+                    }
+                    .map { it.index }
+                    .asReversed()
+                    .forEach { index ->
+                        val moveInsn = method.getInstruction(index + 1)
+                        if (moveInsn.opcode == Opcode.MOVE_RESULT) {
+                            val reg = (moveInsn as OneRegisterInstruction).registerA
+                            method.addInstructions(index + 2, "const/4 v$reg, 0x0")
+                        }
+                    }
+            } catch (_: Exception) {
+                // 인라인된 경우 다음 단계에서 처리
+            }
         }
 
-        method.addInstructions(
-            initIndex,
-            "const/4 v$boolRegister, 0x0",
-        )
-
-        // 2. 백엔드 제한 가드(getVpnAccelerator)가 존재하는 경우 함께 해제
+        // 2. getVpnAccelerator 제한 가드 메서드가 존재하는 경우 함께 해제
         try {
             val guardMethod = restrictionGuardFingerprint("getVpnAccelerator").method
             guardMethod.addInstructions(
