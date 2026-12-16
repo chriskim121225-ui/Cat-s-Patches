@@ -1,3 +1,9 @@
+## [1.8.0](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.7.0...v1.8.0) (2026-12-16)
+
+### ✨ New Features
+
+* **protonvpn:** fix domain row click, hide upsell banner, and unlock VPN Accelerator ([19aa680](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/19aa680e014c6b3981a92598968194a7bc80e8fa))
+
 ## [1.7.0](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.6.0...v1.7.0) (2026-12-15)
 
 ### ✨ New Features

@@ -19,13 +19,13 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.7.0](https://github.com/chriskim121225-ui/Cat-s-Patches/releases/tag/v1.7.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**7 patches** across **3 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.8.0](https://github.com/chriskim121225-ui/Cat-s-Patches/releases/tag/v1.8.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**9 patches** across **3 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
 | 1 | [**Malwarebytes**](PATCHES.md#malwarebytes-orgmalwarebytesantimalware) | 1 | — | [`org.malwarebytes.antimalware`](https://play.google.com/store/apps/details?id=org.malwarebytes.antimalware) |
-| 2 | [**Proton VPN**](PATCHES.md#proton-vpn-chprotonvpnandroid) | 3 | `5.21.57.0`, `5.22.3.0` | [`ch.protonvpn.android`](https://play.google.com/store/apps/details?id=ch.protonvpn.android) |
-| 3 | [**Proton VPN (F-Droid)**](PATCHES.md#proton-vpn-f-droid-chprotonvpnandroidreproducible) | 3 | `5.21.57.0` | [`ch.protonvpn.android.reproducible`](https://play.google.com/store/apps/details?id=ch.protonvpn.android.reproducible) |
+| 2 | [**Proton VPN**](PATCHES.md#proton-vpn-chprotonvpnandroid) | 4 | `5.21.57.0`, `5.22.3.0` | [`ch.protonvpn.android`](https://play.google.com/store/apps/details?id=ch.protonvpn.android) |
+| 3 | [**Proton VPN (F-Droid)**](PATCHES.md#proton-vpn-f-droid-chprotonvpnandroidreproducible) | 4 | `5.21.57.0` | [`ch.protonvpn.android.reproducible`](https://play.google.com/store/apps/details?id=ch.protonvpn.android.reproducible) |
 <!-- PATCHES_END -->
 
 ### 🛠️ Building locally
