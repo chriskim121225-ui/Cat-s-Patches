@@ -1,3 +1,9 @@
+## [1.8.6](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.8.5...v1.8.6) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* **protonvpn:** use built-in unlockUserSetting helper for VPN Accelerator ([2f4de53](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/2f4de53db19ba0770b1d6b64b13f36418c336e74))
+
 ## [1.8.5](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.8.4...v1.8.5) (2026-12-16)
 
 ### 🐛 Bug Fixes
