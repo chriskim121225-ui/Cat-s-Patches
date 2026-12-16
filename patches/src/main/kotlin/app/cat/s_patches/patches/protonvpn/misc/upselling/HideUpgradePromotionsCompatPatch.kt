@@ -3,6 +3,7 @@ package app.cat.s_patches.patches.protonvpn.misc.upselling
 import app.cat.s_patches.patches.shared.compat.AppCompatibilities
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.fingerprint
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.resource.ResourceType
 import app.morphe.patcher.resource.resourceId
@@ -17,12 +18,10 @@ internal val upgradeDialogOnCreateFingerprint = fingerprint {
     }
 }
 
-internal val homeUpsellCarouselComposableFingerprint = fingerprint {
-    returns("V")
+internal val homeUpsellCarouselHeadlineFingerprint = fingerprint {
+    returns("Ljava/lang/Object;")
+    parameters("Ljava/lang/Object;", "Ljava/lang/Object;", "Ljava/lang/Object;")
     custom { method, _ ->
-        val hasComposer = method.parameterTypes.any { it.toString() == "Landroidx/compose/runtime/Composer;" }
-        if (!hasComposer) return@custom false
-
         val headlineId = resourceId(ResourceType.STRING, "home_upsell_carousel_headline").toInt()
         method.implementation?.instructions?.any { inst ->
             (inst as? NarrowLiteralInstruction)?.narrowLiteral == headlineId
@@ -47,10 +46,26 @@ val hideUpgradePromotionsCompatPatch = patch(
             """.trimIndent(),
         )
 
-        // 2. 반환 타입이 Void("V")이고 Composer를 받는 실제 @Composable UI 함수만 즉시 return-void 처리
-        homeUpsellCarouselComposableFingerprint.method.addInstructions(
-            0,
-            "return-void",
+        // 2. yw7.C(Object, Object, Object) 내에서 home_upsell_carousel_headline 분기 진입 시에만 Unit 반환
+        val headlineId = resourceId(ResourceType.STRING, "home_upsell_carousel_headline").toInt()
+        val carouselMethod = homeUpsellCarouselHeadlineFingerprint.method
+        val instructions = carouselMethod.implementation?.instructions
+            ?: throw PatchException("No implementation found in $carouselMethod")
+
+        val constIndex = instructions.indexOfFirst { inst ->
+            (inst as? NarrowLiteralInstruction)?.narrowLiteral == headlineId
+        }
+        if (constIndex < 0) {
+            throw PatchException("Could not find home_upsell_carousel_headline in $carouselMethod")
+        }
+
+        // const v3, 0x7f1302c3 직전에 안전한 로컬 레지스터(v0)로 Unit.INSTANCE 반환
+        carouselMethod.addInstructions(
+            constIndex,
+            """
+                sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
+                return-object v0
+            """.trimIndent(),
         )
     }
 }
