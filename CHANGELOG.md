@@ -1,3 +1,9 @@
+## [1.8.4](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.8.3...v1.8.4) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* **protonvpn:** use safe freeUserCheckFingerprint for VPN Accelerator ([4974b58](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/4974b58d32f31b9a7ab0cfa5d7bf3753f1c7d6e1))
+
 ## [1.8.3](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.8.2...v1.8.3) (2026-12-16)
 
 ### 🐛 Bug Fixes
