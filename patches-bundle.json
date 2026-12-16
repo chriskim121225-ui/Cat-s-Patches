@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-16T15:03:08",
-  "description": "## [1.8.7](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.8.6...v1.8.7) (2026-12-16)\n\n### 🐛 Bug Fixes\n\n* **protonvpn:** use const/16 on lock flag slot in p59.invokeSuspend ([43d3589](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/43d35899f81497b236970c8fc67f2f0242dcd090))",
-  "download_url": "https://github.com/chriskim121225-ui/Cat-s-Patches/releases/download/v1.8.7/patches-1.8.7.mpp",
+  "created_at": "2026-12-16T15:18:29",
+  "description": "## [1.8.8](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.8.7...v1.8.8) (2026-12-16)\n\n### 🐛 Bug Fixes\n\n* **protonvpn:** override feb.d() tier check in kb0.a to enable VPN Accelerator toggle ([8375b14](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/8375b14b7212cbdd78efde921d17c0156f45581f))",
+  "download_url": "https://github.com/chriskim121225-ui/Cat-s-Patches/releases/download/v1.8.8/patches-1.8.8.mpp",
   "signature_download_url": "",
-  "version": "1.8.7"
+  "version": "1.8.8"
 }
