@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-16T11:30:46",
-  "description": "## [1.8.0](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.7.0...v1.8.0) (2026-12-16)\n\n### ✨ New Features\n\n* **protonvpn:** fix domain row click, hide upsell banner, and unlock VPN Accelerator ([19aa680](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/19aa680e014c6b3981a92598968194a7bc80e8fa))",
-  "download_url": "https://github.com/chriskim121225-ui/Cat-s-Patches/releases/download/v1.8.0/patches-1.8.0.mpp",
+  "created_at": "2026-12-16T12:26:58",
+  "description": "## [1.8.1](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.8.0...v1.8.1) (2026-12-16)\n\n### 🐛 Bug Fixes\n\n* **protonvpn:** resolve startup crash in upsell and VPN Accelerator patches ([f17ecf2](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/f17ecf2ec79565cab6fcbea709dfcef04b25b2ef))",
+  "download_url": "https://github.com/chriskim121225-ui/Cat-s-Patches/releases/download/v1.8.1/patches-1.8.1.mpp",
   "signature_download_url": "",
-  "version": "1.8.0"
+  "version": "1.8.1"
 }
