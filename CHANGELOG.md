@@ -1,3 +1,9 @@
+## [1.8.8](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.8.7...v1.8.8) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* **protonvpn:** override feb.d() tier check in kb0.a to enable VPN Accelerator toggle ([8375b14](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/8375b14b7212cbdd78efde921d17c0156f45581f))
+
 ## [1.8.7](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.8.6...v1.8.7) (2026-12-16)
 
 ### 🐛 Bug Fixes
