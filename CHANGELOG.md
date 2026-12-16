@@ -1,3 +1,9 @@
+## [1.8.5](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.8.4...v1.8.5) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* **protonvpn:** simplify UnlockVpnAcceleratorPatch to restriction guard only ([795f3b3](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/795f3b37216746e625081a5625e77d72724b6f23))
+
 ## [1.8.4](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.8.3...v1.8.4) (2026-12-16)
 
 ### 🐛 Bug Fixes
