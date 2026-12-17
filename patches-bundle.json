@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-16T15:35:48",
-  "description": "## [1.8.10](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.8.9...v1.8.10) (2026-12-16)\n\n### 🐛 Bug Fixes\n\n* **protonvpn:** override feb.c() in p59.invokeSuspend so switch click triggers toggle ([2f6a116](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/2f6a116957ef2162b1fb0dd05685e3abf8e22ac8))",
-  "download_url": "https://github.com/chriskim121225-ui/Cat-s-Patches/releases/download/v1.8.10/patches-1.8.10.mpp",
+  "created_at": "2026-12-17T07:49:08",
+  "description": "## [1.8.11](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.8.10...v1.8.11) (2026-12-17)\n\n### 🐛 Bug Fixes\n\n* **protonvpn:** ensure v5 enabled flag is set before invoke-static/range in domainSplitTunnelingRow ([d6df0f7](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/d6df0f7e9f187f046aa0eb91578f70d86565d3a4))",
+  "download_url": "https://github.com/chriskim121225-ui/Cat-s-Patches/releases/download/v1.8.11/patches-1.8.11.mpp",
   "signature_download_url": "",
-  "version": "1.8.10"
+  "version": "1.8.11"
 }
