@@ -1,3 +1,9 @@
+## [1.8.11](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.8.10...v1.8.11) (2026-12-17)
+
+### 🐛 Bug Fixes
+
+* **protonvpn:** ensure v5 enabled flag is set before invoke-static/range in domainSplitTunnelingRow ([d6df0f7](https://github.com/chriskim121225-ui/Cat-s-Patches/commit/d6df0f7e9f187f046aa0eb91578f70d86565d3a4))
+
 ## [1.8.10](https://github.com/chriskim121225-ui/Cat-s-Patches/compare/v1.8.9...v1.8.10) (2026-12-16)
 
 ### 🐛 Bug Fixes
