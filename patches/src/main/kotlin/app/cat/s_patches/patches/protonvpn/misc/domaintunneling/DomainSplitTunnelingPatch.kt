@@ -1,5 +1,13 @@
 ﻿package app.cat.s_patches.patches.protonvpn.misc.domaintunneling
 
+import app.cat.s_patches.patches.protonvpn.misc.anchors.resourceFieldsPatch
+import app.cat.s_patches.patches.protonvpn.misc.splittunneling.IncludedAppsRowFingerprint
+import app.cat.s_patches.patches.shared.compat.AppCompatibilities
+import app.cat.s_patches.patches.shared.misc.extension.protonSplitTunnelingRulesExtensionPatch
+import app.cat.s_patches.patches.shared.misc.proton.SettingsRowIcon
+import app.cat.s_patches.patches.shared.misc.proton.SettingsRowSpec
+import app.cat.s_patches.patches.shared.misc.proton.SettingsRowSummary
+import app.cat.s_patches.patches.shared.misc.proton.addSettingsRowMethod
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.Patch
@@ -9,14 +17,6 @@ import app.morphe.patcher.resource.ResourceType
 import app.morphe.patcher.resource.resourceId
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
-import app.cat.s_patches.patches.protonvpn.misc.anchors.resourceFieldsPatch
-import app.cat.s_patches.patches.protonvpn.misc.splittunneling.IncludedAppsRowFingerprint
-import app.cat.s_patches.patches.shared.compat.AppCompatibilities
-import app.cat.s_patches.patches.shared.misc.extension.protonSplitTunnelingRulesExtensionPatch
-import app.cat.s_patches.patches.shared.misc.proton.SettingsRowIcon
-import app.cat.s_patches.patches.shared.misc.proton.SettingsRowSpec
-import app.cat.s_patches.patches.shared.misc.proton.SettingsRowSummary
-import app.cat.s_patches.patches.shared.misc.proton.addSettingsRowMethod
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
@@ -89,23 +89,31 @@ private fun addDomainsRow() {
         ),
     )
 
-    // 생성된 domainSplitTunnelingRow 메서드 내부의 boolean 파라미터(v5, v6, v7) 중
-    // 비활성화된 enabled 플래그(v5)를 true(0x1)로 활성화하여 클릭 이벤트 수신 보장
+    // 생성된 domainSplitTunnelingRow 메서드 내부의 행 렌더링 호출 직전에
+    // v5(enabled 플래그)를 0x1(true)로 강제 설정하여 클릭 이벤트 수신 보장
     val generatedMethod = match.classDef.methods.first { it.name == DOMAINS_ROW_METHOD }
     val insns = generatedMethod.implementation!!.instructions
-    val constZeroIndices = insns.withIndex()
-        .filter { (_, insn) ->
-            insn.opcode == Opcode.CONST &&
-                (insn as OneRegisterInstruction).registerA in listOf(5, 6, 7)
-        }
-        .map { it.index }
 
-    if (constZeroIndices.isNotEmpty()) {
-        // v5(enabled 플래그)를 0x1(true)로 설정
+    val lastInvokeIndex = insns.indexOfLast {
+        it.opcode == Opcode.INVOKE_STATIC_RANGE
+    }
+
+    if (lastInvokeIndex >= 0) {
         generatedMethod.addInstructions(
-            constZeroIndices.first() + 1,
+            lastInvokeIndex,
             "const/4 v5, 0x1",
         )
+    } else {
+        val constZeroIndex = insns.indexOfFirst { insn ->
+            (insn.opcode == Opcode.CONST_4 || insn.opcode == Opcode.CONST) &&
+                (insn as OneRegisterInstruction).registerA in listOf(5, 6, 7)
+        }
+        if (constZeroIndex >= 0) {
+            generatedMethod.addInstructions(
+                constZeroIndex + 1,
+                "const/4 v5, 0x1",
+            )
+        }
     }
 
     val row = match.method.getInstruction<RegisterRangeInstruction>(rowCall.index)
