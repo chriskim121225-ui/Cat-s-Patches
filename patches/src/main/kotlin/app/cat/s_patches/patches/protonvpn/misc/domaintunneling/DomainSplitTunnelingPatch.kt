@@ -89,30 +89,33 @@ private fun addDomainsRow() {
         ),
     )
 
-    // 생성된 domainSplitTunnelingRow 메서드 내부의 행 렌더링 호출 직전에
-    // v5(enabled 플래그)를 0x1(true)로 강제 설정하여 클릭 이벤트 수신 보장
+    // 생성된 domainSplitTunnelingRow 메서드 내부에서 템플릿 행(ez4.j 등) 호출 직전을 찾아
+    // v5(enabled 플래그)를 0x1(true), v11(default arguments mask)을 0x0으로 설정
     val generatedMethod = match.classDef.methods.first { it.name == DOMAINS_ROW_METHOD }
     val insns = generatedMethod.implementation!!.instructions
 
-    val lastInvokeIndex = insns.indexOfLast {
-        it.opcode == Opcode.INVOKE_STATIC_RANGE
+    val rowInvokeIndex = insns.indexOfLast { insn ->
+        val ref = insn.getReference<MethodReference>()
+        insn.opcode == Opcode.INVOKE_STATIC_RANGE &&
+            ref != null &&
+            ref.parameterTypes.size >= 11 &&
+            ref.parameterTypes[5].toString() == "Z" &&
+            ref.parameterTypes[6].toString() == "Z" &&
+            ref.parameterTypes[7].toString() == "Z"
     }
 
-    if (lastInvokeIndex >= 0) {
+    if (rowInvokeIndex >= 0) {
         generatedMethod.addInstructions(
-            lastInvokeIndex,
-            "const/4 v5, 0x1",
+            rowInvokeIndex,
+            """
+                const/4 v5, 0x1
+                const/4 v11, 0x0
+            """.trimIndent(),
         )
     } else {
-        val constZeroIndex = insns.indexOfFirst { insn ->
-            (insn.opcode == Opcode.CONST_4 || insn.opcode == Opcode.CONST) &&
-                (insn as OneRegisterInstruction).registerA in listOf(5, 6, 7)
-        }
-        if (constZeroIndex >= 0) {
-            generatedMethod.addInstructions(
-                constZeroIndex + 1,
-                "const/4 v5, 0x1",
-            )
+        val fallbackIndex = insns.indexOfLast { it.opcode == Opcode.INVOKE_STATIC_RANGE }
+        if (fallbackIndex >= 0) {
+            generatedMethod.addInstructions(fallbackIndex, "const/4 v5, 0x1")
         }
     }
 
