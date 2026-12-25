@@ -90,7 +90,7 @@ private fun addDomainsRow() {
     )
 
     // 생성된 domainSplitTunnelingRow 메서드 내부에서 템플릿 행(ez4.j 등) 호출 직전을 찾아
-    // v5(enabled 플래그)를 0x1(true), v11(default arguments mask)을 0x0으로 설정
+    // v5(enabled 플래그)만 0x1(true)로 설정 (v11은 리컴포지션 인자 충돌 방지를 위해 건드리지 않음)
     val generatedMethod = match.classDef.methods.first { it.name == DOMAINS_ROW_METHOD }
     val insns = generatedMethod.implementation!!.instructions
 
@@ -107,15 +107,15 @@ private fun addDomainsRow() {
     if (rowInvokeIndex >= 0) {
         generatedMethod.addInstructions(
             rowInvokeIndex,
-            """
-                const/4 v5, 0x1
-                const/4 v11, 0x0
-            """.trimIndent(),
+            "const/4 v5, 0x1",
         )
     } else {
         val fallbackIndex = insns.indexOfLast { it.opcode == Opcode.INVOKE_STATIC_RANGE }
         if (fallbackIndex >= 0) {
-            generatedMethod.addInstructions(fallbackIndex, "const/4 v5, 0x1")
+            generatedMethod.addInstructions(
+                fallbackIndex,
+                "const/4 v5, 0x1",
+            )
         }
     }
 
